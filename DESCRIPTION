@@ -1,0 +1,27 @@
+Package: toasteR
+Title: TOAST UI Grid Integration for Shiny Applications
+Version: 0.0.1
+Authors@R:
+    person("Kent", "Orr", , "orr.kent@pawpawanalytics.com", role = c("aut", "cre"))
+Description: Provides an interface for integrating TOAST UI Grid tables into
+    Shiny applications. This package allows users to easily create interactive
+    and editable grids with CRUD support, while retaining direct access to the
+    full TOAST UI Grid API for advanced customization.
+License: MIT + file LICENSE
+URL: https://github.com/kent-orr/toasteR
+BugReports: https://github.com/kent-orr/toasteR/issues
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Imports:
+    htmltools,
+    jsonlite,
+    shiny
+Suggests:
+    testthat (>= 3.0.0),
+    shinytest2,
+    pkgdown,
+    knitr,
+    rmarkdown
+Config/testthat/edition: 3
+VignetteBuilder: knitr
