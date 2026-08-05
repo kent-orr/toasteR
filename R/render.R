@@ -1,24 +1,25 @@
-#' Flatten nested column lists into a flat list of column objects
+#' Flatten nested definition lists into a flat list of objects
 #'
 #' Accepts the shapes users actually write: the output of one or more [Column()]
-#' calls combined with `c()`, raw named lists, and lists of either.
+#' (or [Calendar()]) calls combined with `c()`, raw named lists, and lists of
+#' either.
 #'
-#' Column definitions produced by [Column()] carry a `"toasteR_column"` class, so
-#' they are recognised outright. Raw definitions are identified by having a
-#' `name` element — the one field TOAST UI Grid requires of every column. Only
-#' genuinely unnamed containers are recursed into, so a raw definition whose sole
-#' entry happens to be a list (e.g. `list(filter = list(type = "select"))`) is no
-#' longer mistaken for a wrapper and unwrapped into nonsense.
+#' Definitions produced by the constructors carry a marker class, so they are
+#' recognised outright. Only genuinely unnamed containers are recursed into, so a
+#' raw definition whose sole entry happens to be a list (e.g.
+#' `list(filter = list(type = "select"))`) is not mistaken for a wrapper and
+#' unwrapped into nonsense.
 #'
-#' @param columns A list or vector that may contain nested column definitions.
-#' @return A flat, unnamed list of column definition objects.
+#' @param items A list or vector that may contain nested definitions.
+#' @param class The marker class applied by the constructor.
+#' @return A flat, unnamed list of definition objects.
 #' @keywords internal
 #' @noRd
-flatten_columns <- function(columns) {
+flatten_defs <- function(items, class) {
   result <- list()
 
   add <- function(item) {
-    if (inherits(item, "toasteR_column")) {
+    if (inherits(item, class)) {
       # Drop the marker class so jsonlite serializes a plain object.
       result[[length(result) + 1L]] <<- unclass(item)
       return(invisible(NULL))
@@ -34,10 +35,21 @@ flatten_columns <- function(columns) {
     invisible(NULL)
   }
 
-  for (i in seq_along(columns)) add(columns[[i]])
+  for (i in seq_along(items)) add(items[[i]])
 
   # Return an unnamed list so it serializes as a JSON array.
   structure(result, names = NULL)
+}
+
+
+#' Flatten nested column lists into a flat list of column objects
+#'
+#' @param columns A list or vector that may contain nested column definitions.
+#' @return A flat, unnamed list of column definition objects.
+#' @keywords internal
+#' @noRd
+flatten_columns <- function(columns) {
+  flatten_defs(columns, "toasteR_column")
 }
 
 

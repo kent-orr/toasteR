@@ -1,25 +1,5 @@
-# A minimal stand-in for a Shiny session: the proxy functions only ever touch
-# `ns()` and `sendCustomMessage()`. The `ns()` prefix lets us assert that
-# messages are namespaced correctly inside modules.
-fake_session <- function() {
-  store <- new.env(parent = emptyenv())
-  store$sent <- list()
-
-  list(
-    ns = function(id) paste0("mod-", id),
-    sendCustomMessage = function(type, message) {
-      store$sent[[length(store$sent) + 1L]] <- list(type = type, message = message)
-      invisible(NULL)
-    },
-    sent = function() store$sent
-  )
-}
-
-last_message <- function(session) {
-  sent <- session$sent()
-  sent[[length(sent)]]
-}
-
+# fake_session() / last_message() live in helper-fake-session.R, so the calendar
+# proxy tests can use the same doubles.
 
 test_that("gridAddRow() sends namespaced rows", {
   s <- fake_session()

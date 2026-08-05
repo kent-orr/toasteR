@@ -3,6 +3,7 @@
 # of an app that has not been touched.
 grid_version_default <- "4.21.22"
 date_picker_version <- "4.3.3"
+time_picker_version <- "2.1.6"
 
 
 #' Build the CDN base URL for a TOAST UI asset
@@ -34,6 +35,42 @@ dep_version <- function(version) {
 }
 
 
+#' The TOAST UI date picker, and the time picker it stands on
+#'
+#' Both the Grid and the Calendar UMD bundles are handed `root.tui.DatePicker`
+#' by their module wrapper at load time, and the date picker is in turn handed
+#' `root.tui.TimePicker`. So the picker is not merely a stylesheet: without
+#' these two scripts, loaded *before* the widget bundle, the Grid's
+#' `editor = "datePicker"` and the Calendar's date fields have nothing to build
+#' on.
+#'
+#' One shared definition, used by both [grid_source()] and [calendar_source()],
+#' so a page carrying both widgets resolves to a single copy rather than letting
+#' whichever was declared first win.
+#'
+#' @return A list of two [htmltools::htmlDependency()] objects, in load order.
+#' @keywords internal
+#' @noRd
+date_picker_deps <- function() {
+  list(
+    htmltools::htmlDependency(
+      name = "tui-time-picker",
+      version = dep_version(time_picker_version),
+      src = c(href = tui_cdn_base("tui.time-picker", time_picker_version)),
+      script = "tui-time-picker.min.js",
+      stylesheet = "tui-time-picker.css"
+    ),
+    htmltools::htmlDependency(
+      name = "tui-date-picker",
+      version = dep_version(date_picker_version),
+      src = c(href = tui_cdn_base("tui.date-picker", date_picker_version)),
+      script = "tui-date-picker.min.js",
+      stylesheet = "tui-date-picker.css"
+    )
+  )
+}
+
+
 #' TOAST UI Grid HTML dependencies
 #'
 #' @description
@@ -54,18 +91,21 @@ dep_version <- function(version) {
 #'   JavaScript via `Grid.applyTheme()` (see the `theme` argument of
 #'   [renderGrid()]), not by swapping a CSS file, so this argument currently has
 #'   no effect and is kept for signature symmetry.
-#' @param datePicker Logical. Whether to load the `tui-date-picker` stylesheet,
-#'   which `editor = "datePicker"` needs in order to render a styled calendar.
-#'   The date picker's *JavaScript* is bundled inside the Grid distribution, so
-#'   this only controls the CSS. Defaults to `TRUE`; set `FALSE` to skip the
-#'   extra request if you never use a date editor.
+#' @param datePicker Logical. Whether to load the TOAST UI date picker (and the
+#'   time picker beneath it), which `editor = "datePicker"` needs in order to
+#'   work at all — the Grid bundle expects `tui.DatePicker` to already exist.
+#'   Defaults to `TRUE`; set `FALSE` to skip the extra requests if you never use
+#'   a date editor.
 #'
 #' @return An [htmltools::tagList()] of HTML dependencies.
 #' @seealso [gridOutput()]
 #' @export
 grid_source <- function(version = grid_version_default, theme = NULL,
                         datePicker = TRUE) {
-  deps <- list(
+  # The pickers come first: tui-grid.js reads tui.DatePicker as it loads.
+  deps <- if (isTRUE(datePicker)) date_picker_deps() else list()
+
+  deps <- c(deps, list(
     htmltools::htmlDependency(
       name = "tui-grid",
       version = dep_version(version),
@@ -73,18 +113,7 @@ grid_source <- function(version = grid_version_default, theme = NULL,
       script = "tui-grid.js",
       stylesheet = "tui-grid.css"
     )
-  )
-
-  if (isTRUE(datePicker)) {
-    deps <- c(deps, list(
-      htmltools::htmlDependency(
-        name = "tui-date-picker",
-        version = dep_version(date_picker_version),
-        src = c(href = tui_cdn_base("tui.date-picker", date_picker_version)),
-        stylesheet = "tui-date-picker.css"
-      )
-    ))
-  }
+  ))
 
   deps <- c(deps, list(
     htmltools::htmlDependency(

@@ -29,12 +29,28 @@ test_that("grid_source() returns html dependencies", {
   expect_true(all(c("tui-grid", "toasteR") %in% names))
 })
 
-test_that("the date-picker stylesheet is opt-out", {
+test_that("the date picker is opt-out", {
   has_dp <- function(x) {
     "tui-date-picker" %in% vapply(x, function(d) d$name, character(1))
   }
   expect_true(has_dp(grid_source()))
   expect_false(has_dp(grid_source(datePicker = FALSE)))
+})
+
+test_that("the date picker ships its JavaScript, ahead of the grid bundle", {
+  # Regression: only the stylesheet was loaded, so `editor = "datePicker"` was
+  # dead on arrival. tui-grid's UMD factory is handed `root.tui.DatePicker` at
+  # load time, and the date picker is in turn handed `root.tui.TimePicker`, so
+  # both scripts must be present *and* must come first.
+  deps <- grid_source()
+  names <- vapply(deps, function(d) d$name, character(1))
+
+  dp <- deps[[match("tui-date-picker", names)]]
+  expect_match(dp$script, "\\.js$")
+  expect_match(dp$stylesheet, "\\.css$")
+
+  expect_true(match("tui-time-picker", names) < match("tui-date-picker", names))
+  expect_true(match("tui-date-picker", names) < match("tui-grid", names))
 })
 
 test_that("two grids on one page load the Grid bundle once", {

@@ -16,7 +16,8 @@ RoxygenNote: 7.3.3
 Imports:
     htmltools,
     jsonlite,
-    shiny
+    shiny,
+    stats
 Suggests:
     testthat (>= 3.0.0),
     shinytest2,
