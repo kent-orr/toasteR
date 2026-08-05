@@ -7,8 +7,12 @@
 # rowKey note: TOAST UI Grid identifies each row by a `rowKey` that it assigns
 # automatically. It is NOT a positional index and it does not change when the
 # grid is sorted or filtered. The natural source of a rowKey is a forwarded
-# event, e.g. `input$<id>$rowKey` from an `editingFinish` event. These functions
-# pass `rowKey` through to TOAST UI Grid unchanged.
+# event, e.g. `input$<id>$rowKey`. These functions pass `rowKey` through to
+# TOAST UI Grid unchanged.
+#
+# If you would rather address rows by your own identifier, give renderGrid() a
+# `key` column: every forwarded change then also carries `key`, and gridSync()
+# uses it to match changes to rows exactly.
 
 
 #' Convert a data.frame to a list of row objects
@@ -79,27 +83,38 @@ gridAddRow <- function(outputId, data, at = NULL,
 #'   remove. See the rowKey note in the package docs: these are TOAST UI Grid's
 #'   own keys (typically obtained from a forwarded event), not positional
 #'   indices.
+#' @param key Your own row identifier(s) instead of `rowKey`, for a grid
+#'   rendered with `renderGrid(..., key = ...)`. The browser resolves them
+#'   against the key column, so you never have to track TOAST UI Grid's internal
+#'   numbering. Values with no matching row are ignored.
 #' @param session The Shiny session. Defaults to
 #'   [shiny::getDefaultReactiveDomain()].
 #'
 #' @return Invisibly `NULL`, called for its side effect.
 #' @examples
 #' \dontrun{
-#' observeEvent(input$delete, {
-#'   gridRemoveRow("grid", input$grid$rowKey)
-#' })
+#' # By the grid's own key, straight from the event that reported it
+#' observeEvent(input$delete, gridRemoveRow("grid", input$grid$rowKey))
+#'
+#' # Or by your own identifier, for a grid rendered with key = "id"
+#' observeEvent(input$delete, gridRemoveRow("grid", key = input$grid$key))
 #' }
-#' @seealso [gridAddRow()]
+#' @seealso [gridAddRow()], [renderGrid()]
 #' @export
-gridRemoveRow <- function(outputId, rowKey,
+gridRemoveRow <- function(outputId, rowKey = NULL, key = NULL,
                           session = shiny::getDefaultReactiveDomain()) {
   if (is.null(session)) {
     stop("gridRemoveRow must be called from within a Shiny server function")
   }
+  if (is.null(rowKey) && is.null(key)) {
+    stop("Supply either `rowKey` or `key` to identify the row(s) to remove.",
+         call. = FALSE)
+  }
 
   session$sendCustomMessage("toaster-grid-remove-row", list(
     id = session$ns(outputId),
-    rowKey = rowKey
+    rowKey = rowKey,
+    key = key
   ))
   invisible(NULL)
 }
@@ -155,6 +170,8 @@ gridResetData <- function(outputId, data,
 #'   from a forwarded event, e.g. `input$<id>$rowKey`).
 #' @param columnName The column `name` of the target cell.
 #' @param value The new value.
+#' @param key Your own row identifier instead of `rowKey`, for a grid rendered
+#'   with `renderGrid(..., key = ...)`.
 #' @param session The Shiny session. Defaults to
 #'   [shiny::getDefaultReactiveDomain()].
 #'
@@ -163,23 +180,29 @@ gridResetData <- function(outputId, data,
 #' \dontrun{
 #' observeEvent(input$grid, {
 #'   ev <- input$grid
-#'   if (ev$action == "editingFinish" && ev$value < 0) {
+#'   if (!is.null(ev$value) && ev$columnName == "score" && ev$value < 0) {
 #'     gridSetValue("grid", ev$rowKey, ev$columnName, 0)  # clamp negatives
 #'   }
 #' })
 #' }
+#' @seealso [Column()] for rejecting bad values as they are typed, rather than
+#'   correcting them afterwards.
 #' @export
-gridSetValue <- function(outputId, rowKey, columnName, value,
+gridSetValue <- function(outputId, rowKey = NULL, columnName, value, key = NULL,
                          session = shiny::getDefaultReactiveDomain()) {
   if (is.null(session)) {
     stop("gridSetValue must be called from within a Shiny server function")
+  }
+  if (is.null(rowKey) && is.null(key)) {
+    stop("Supply either `rowKey` or `key` to identify the cell.", call. = FALSE)
   }
 
   session$sendCustomMessage("toaster-grid-set-value", list(
     id = session$ns(outputId),
     rowKey = rowKey,
     columnName = columnName,
-    value = value
+    value = value,
+    key = key
   ))
   invisible(NULL)
 }
@@ -192,6 +215,10 @@ gridSetValue <- function(outputId, rowKey, columnName, value,
 #' Shiny as `input$<outputId>_data`, a list of row objects. Calls TOAST UI
 #' Grid's `getData()`.
 #'
+#' Pass the result through [grid_to_df()] to get a `data.frame` with your
+#' original column types intact. If you want the server copy kept current
+#' without asking, use [gridSync()] instead.
+#'
 #' @param outputId The output ID of the grid (string).
 #' @param session The Shiny session. Defaults to
 #'   [shiny::getDefaultReactiveDomain()].
@@ -202,10 +229,11 @@ gridSetValue <- function(outputId, rowKey, columnName, value,
 #' observeEvent(input$save, gridGetData("grid"))
 #'
 #' observeEvent(input$grid_data, {
-#'   df <- do.call(rbind, lapply(input$grid_data, as.data.frame))
-#'   print(df)
+#'   df <- grid_to_df(input$grid_data, "grid")
+#'   str(df)
 #' })
 #' }
+#' @seealso [grid_to_df()], [gridSync()]
 #' @export
 gridGetData <- function(outputId,
                         session = shiny::getDefaultReactiveDomain()) {
@@ -214,6 +242,55 @@ gridGetData <- function(outputId,
   }
 
   session$sendCustomMessage("toaster-grid-get-data", list(
+    id = session$ns(outputId)
+  ))
+  invisible(NULL)
+}
+
+
+#' Ask a TOAST UI Grid which cells fail validation
+#'
+#' @description
+#' Runs the column `validation` rules (see [Column()]) against the grid's
+#' current data and delivers the violations to Shiny as
+#' `input$<outputId>_validation`. Calls TOAST UI Grid's `validate()`.
+#'
+#' The grid already marks invalid cells as they are edited; this is how you
+#' check before committing — refuse to save while anything is invalid, and tell
+#' the user which cell is at fault.
+#'
+#' @param outputId The output ID of the grid (string).
+#' @param session The Shiny session. Defaults to
+#'   [shiny::getDefaultReactiveDomain()].
+#'
+#' @return Invisibly `NULL`, called for its side effect.
+#'
+#' @details
+#' `input$<outputId>_validation` is a list with one entry per offending row,
+#' each holding that row's `rowKey` and an `errors` list of
+#' `columnName`/`errorCode` pairs. An empty list means everything is valid.
+#'
+#' @examples
+#' \dontrun{
+#' observeEvent(input$save, gridValidate("grid"))
+#'
+#' observeEvent(input$grid_validation, {
+#'   if (length(input$grid_validation) > 0) {
+#'     showNotification("Fix the highlighted cells first.", type = "error")
+#'   } else {
+#'     save_to_db(current())
+#'   }
+#' })
+#' }
+#' @seealso [Column()], [gridSync()]
+#' @export
+gridValidate <- function(outputId,
+                         session = shiny::getDefaultReactiveDomain()) {
+  if (is.null(session)) {
+    stop("gridValidate must be called from within a Shiny server function")
+  }
+
+  session$sendCustomMessage("toaster-grid-validate", list(
     id = session$ns(outputId)
   ))
   invisible(NULL)

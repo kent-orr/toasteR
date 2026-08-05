@@ -77,3 +77,25 @@ test_that("list-form and js() editors bypass name validation", {
     "Unknown editor"
   )
 })
+
+
+test_that("validation rules are surfaced as a first-class column option", {
+  col <- Column("Score", "score", editor = "number",
+                validation = list(dataType = "number", min = 0, max = 100))[[1]]
+
+  expect_identical(col$validation$dataType, "number")
+  expect_identical(col$validation$min, 0)
+  expect_identical(col$validation$max, 100)
+})
+
+test_that("a js() validatorFn survives serialization", {
+  col <- Column("Name", "name",
+                validation = list(validatorFn = js("(v) => v.length > 0")))
+  json <- jsonlite::toJSON(flatten_columns(col), auto_unbox = TRUE)
+
+  expect_match(as.character(json), "<js>(v) => v.length > 0<", fixed = TRUE)
+})
+
+test_that("validation is omitted when not supplied", {
+  expect_false("validation" %in% names(Column("A", "a")[[1]]))
+})

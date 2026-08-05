@@ -95,6 +95,20 @@ check_editor <- function(editor, name = NULL) {
 #'   `"date"`) or a filter option list. See the TOAST UI Grid filter docs.
 #' @param formatter Formatter name or a JS function (use [js()]) that returns the
 #'   HTML/text to display for each cell.
+#' @param validation A named list of TOAST UI Grid validation rules applied to
+#'   this column, checked as the user edits. Supported rules are:
+#'
+#'   - `required` — logical; the cell may not be left empty.
+#'   - `dataType` — `"string"` or `"number"`.
+#'   - `min`, `max` — numeric bounds (with `dataType = "number"`).
+#'   - `regExp` — a pattern the value must match, supplied with [js()] as a
+#'     JavaScript regular expression literal.
+#'   - `unique` — logical; the value may not repeat within the column.
+#'   - `validatorFn` — a [js()] function receiving `(value, row, columnName)`
+#'     and returning `TRUE` (or `{valid, meta}`) when the value is acceptable.
+#'
+#'   Invalid cells are marked in the grid immediately. Call [gridValidate()] to
+#'   read the current violations back into R before saving.
 #' @param align Horizontal cell alignment: `"left"`, `"center"`, or `"right"`.
 #' @param width Fixed column width in pixels (numeric) .
 #' @param hidden Logical. Whether the column is hidden.
@@ -116,7 +130,13 @@ check_editor <- function(editor, name = NULL) {
 #' Column("Active", "active", align = "center",
 #'        formatter = js("(p) => p.value ? 'Yes' : 'No'"))
 #'
-#' @seealso [renderGrid()], [js()]
+#' # Reject empty names and scores outside 0-100 as they are typed
+#' Column("Name",  "name",  editor = "text",
+#'        validation = list(required = TRUE))
+#' Column("Score", "score", editor = "number",
+#'        validation = list(dataType = "number", min = 0, max = 100))
+#'
+#' @seealso [renderGrid()], [gridValidate()], [js()]
 #' @export
 Column <- function(
     header,
@@ -126,6 +146,7 @@ Column <- function(
     sortingType = NULL,
     filter = NULL,
     formatter = NULL,
+    validation = NULL,
     align = NULL,
     width = NULL,
     hidden = NULL,
@@ -154,6 +175,7 @@ Column <- function(
     sortingType = sortingType,
     filter = filter,
     formatter = formatter,
+    validation = validation,
     align = align,
     width = width,
     hidden = hidden,

@@ -4,12 +4,15 @@
 
 export(Column)
 export(grid_source)
+export(grid_to_df)
 export(gridAddRow)
 export(gridGetData)
 export(gridOutput)
 export(gridRemoveRow)
 export(gridResetData)
 export(gridSetValue)
+export(gridSync)
+export(gridValidate)
 export(js)
 export(renderGrid)
 

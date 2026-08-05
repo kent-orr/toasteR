@@ -11,6 +11,19 @@
   // the instance to mutate.
   var toasterGrids = {};
 
+  // Per-grid metadata that is not part of the Grid config: the R column types
+  // (used to coerce edited values back), the name of the user's key column, and
+  // whether gridSync() asked for wholesale data pushes. Kept separate from
+  // toasterGrids because gridSync() can enable syncing before the grid renders.
+  var toasterMeta = {};
+
+  function metaFor(id) {
+    if (!toasterMeta[id]) {
+      toasterMeta[id] = { types: {}, key: null, sync: false };
+    }
+    return toasterMeta[id];
+  }
+
   var JS_RE = /^<js>([\s\S]*)<\/js>$/;
 
   function hasOwn(obj, key) {
@@ -143,6 +156,138 @@
     });
   }
 
+  // --- Type round-tripping ---------------------------------------------------
+
+  // Every editor except toasteR's own numeric one hands back a string. R sees
+  // that as a character value, so a numeric column silently turns into text the
+  // first time somebody edits it. renderGrid() ships the column types along
+  // with the data; here they are used to put the value back into the shape R
+  // expects before it crosses the wire.
+  //
+  // Date/POSIXct/factor stay as strings: they have no JSON representation, and
+  // grid_to_df()/gridSync() rebuild them on the R side using the same types.
+  function coerceValue(value, info) {
+    if (!info || value === undefined) return value;
+    if (value === null) return null;
+
+    if (info.type === "double" || info.type === "integer") {
+      if (value === "") return null;
+      var n = Number(value);
+      return isNaN(n) ? value : n;
+    }
+
+    if (info.type === "logical") {
+      if (typeof value === "boolean") return value;
+      if (value === "") return null;
+      if (typeof value === "number") return value !== 0;
+      var s = String(value).toLowerCase();
+      if (s === "true" || s === "t" || s === "yes" || s === "1") return true;
+      if (s === "false" || s === "f" || s === "no" || s === "0") return false;
+      return value;
+    }
+
+    return value;
+  }
+
+  // Grid rows carry TOAST UI Grid's own bookkeeping alongside the user's
+  // fields. rowKey is genuinely useful in R, the rest is noise.
+  var INTERNAL_FIELDS = { sortKey: true, uniqueKey: true, rowSpanMap: true };
+
+  function sanitizeRows(rows, types) {
+    if (!Array.isArray(rows)) return [];
+    return rows.map(function (row) {
+      var out = {};
+      if (!row || typeof row !== "object") return out;
+      for (var k in row) {
+        if (!hasOwn(row, k)) continue;
+        if (INTERNAL_FIELDS[k] || k.charAt(0) === "_") continue;
+        if (typeof row[k] === "function") continue;
+        out[k] = coerceValue(row[k], types[k]);
+      }
+      return out;
+    });
+  }
+
+  // Read a row's user-supplied key. The grid is the only thing that knows which
+  // row a rowKey refers to after sorting, adding and removing.
+  function keyOf(grid, rowKey, keyColumn) {
+    if (!keyColumn || rowKey === undefined || rowKey === null) return undefined;
+    try {
+      var row = grid.getRow(rowKey);
+      return row ? row[keyColumn] : undefined;
+    } catch (e) {
+      return undefined;
+    }
+  }
+
+  function asArray(x) {
+    if (x === null || x === undefined) return [];
+    return Array.isArray(x) ? x : [x];
+  }
+
+  // The other direction: turn the user's own row identifiers back into the
+  // rowKeys the Grid API speaks. Without this, `key` would be a one-way street —
+  // R could see which row changed but could not address it.
+  function resolveRowKeys(grid, msg, meta) {
+    if (msg.key === null || msg.key === undefined) return asArray(msg.rowKey);
+
+    if (!meta.key) {
+      console.warn(
+        "toasteR: `key` was supplied but this grid was not rendered with " +
+          "renderGrid(key = ...); ignoring."
+      );
+      return [];
+    }
+
+    var rows = grid.getData() || [];
+    return asArray(msg.key)
+      .map(function (wanted) {
+        for (var i = 0; i < rows.length; i++) {
+          if (String(rows[i][meta.key]) === String(wanted)) return rows[i].rowKey;
+        }
+        console.warn("toasteR: no row with key '" + wanted + "'");
+        return undefined;
+      })
+      .filter(function (rk) {
+        return rk !== undefined && rk !== null;
+      });
+  }
+
+  // Reduce every kind of change event to one shape: a list of
+  // {rowKey, columnName, value, prevValue, key} entries.
+  //
+  // `afterChange` reports a `changes` array (one entry per cell, so a clipboard
+  // paste arrives whole); `editingFinish` and friends describe a single cell in
+  // their top-level fields. Normalizing here means R code can always iterate
+  // `ev$changes` regardless of which event it subscribed to.
+  function normalizeChanges(ev, grid, meta) {
+    if (!ev || typeof ev !== "object") return [];
+
+    var raw;
+    if (Array.isArray(ev.changes)) {
+      raw = ev.changes;
+    } else if (ev.columnName !== undefined && ev.rowKey !== undefined) {
+      raw = [ev];
+    } else {
+      return [];
+    }
+
+    return raw.map(function (c) {
+      var info = meta.types[c.columnName];
+      var out = {
+        rowKey: c.rowKey,
+        columnName: c.columnName,
+        value: coerceValue(c.value, info)
+      };
+      if (c.prevValue !== undefined) {
+        out.prevValue = coerceValue(c.prevValue, info);
+      }
+      var k = keyOf(grid, c.rowKey, meta.key);
+      if (k !== undefined) out.key = k;
+      return out;
+    });
+  }
+
   // --- Event forwarding ------------------------------------------------------
 
   // Build a plain, JSON-serializable object from a TOAST UI Grid event. Grid
@@ -217,20 +362,63 @@
     var grid = new GridCtor(config);
     toasterGrids[el.id] = grid;
 
-    // Forward requested events to Shiny as `input[el.id]`.
+    // Metadata travels beside the config, never into the Grid constructor.
+    // `sync` is deliberately preserved: gridSync() enables it once, at server
+    // start-up, and a later re-render must not switch it back off.
+    var meta = metaFor(el.id);
+    meta.types = payload.types || {};
+    meta.key = payload.key || null;
+
+    // Forward requested events to Shiny as `input[el.id]`, and also as
+    // `input[el.id + "_" + eventName]` so an observer can watch one event
+    // without filtering on `action`.
     var events = payload.events;
     if (typeof events === "string") events = [events];
     if (Array.isArray(events)) {
       events.forEach(function (name) {
         grid.on(name, function (ev) {
-          if (typeof Shiny !== "undefined") {
-            Shiny.setInputValue(el.id, serializeEvent(ev, name), {
-              priority: "event"
-            });
+          if (typeof Shiny === "undefined") return;
+
+          var out = serializeEvent(ev, name);
+          var changes = normalizeChanges(ev, grid, meta);
+
+          if (changes.length) {
+            out.changes = changes;
+            // Flatten single-cell edits onto the event itself, so
+            // input$grid$value / $rowKey / $columnName read the same way for
+            // afterChange as they always have for editingFinish.
+            if (changes.length === 1) {
+              var c = changes[0];
+              out.rowKey = c.rowKey;
+              out.columnName = c.columnName;
+              out.value = c.value;
+              if (c.prevValue !== undefined) out.prevValue = c.prevValue;
+              if (c.key !== undefined) out.key = c.key;
+            }
+          } else if (out.rowKey !== undefined) {
+            // Non-edit events (click, check, ...) still get a key so the row
+            // can be identified in R.
+            var k = keyOf(grid, out.rowKey, meta.key);
+            if (k !== undefined) out.key = k;
           }
+
+          Shiny.setInputValue(el.id, out, { priority: "event" });
+          Shiny.setInputValue(el.id + "_" + name, out, { priority: "event" });
         });
       });
     }
+  }
+
+  // Send the grid's full contents to `input[id + "_sync"]`, which gridSync()
+  // watches. Only proxy calls that change which rows exist trigger this — a
+  // per-cell edit is described by its event and needs no resend.
+  function pushSync(id) {
+    var meta = toasterMeta[id];
+    var grid = toasterGrids[id];
+    if (!meta || !meta.sync || !grid || typeof Shiny === "undefined") return;
+    Shiny.setInputValue(id + "_sync", sanitizeRows(grid.getData(), meta.types), {
+      priority: "event"
+    });
   }
 
   // --- Shiny output binding --------------------------------------------------
@@ -276,36 +464,65 @@
           var o = opts.at === undefined ? opts : { at: opts.at + i };
           grid.appendRow(row, o);
         });
+        pushSync(msg.id);
       });
     });
 
     Shiny.addCustomMessageHandler("toaster-grid-remove-row", function (msg) {
       withGrid(msg, function (grid) {
-        var keys = Array.isArray(msg.rowKey) ? msg.rowKey : [msg.rowKey];
-        keys.forEach(function (rk) {
+        resolveRowKeys(grid, msg, metaFor(msg.id)).forEach(function (rk) {
           grid.removeRow(rk);
         });
+        pushSync(msg.id);
       });
     });
 
     Shiny.addCustomMessageHandler("toaster-grid-reset-data", function (msg) {
       withGrid(msg, function (grid) {
         grid.resetData(msg.data || []);
+        pushSync(msg.id);
       });
     });
 
     Shiny.addCustomMessageHandler("toaster-grid-set-value", function (msg) {
       withGrid(msg, function (grid) {
-        grid.setValue(msg.rowKey, msg.columnName, msg.value);
+        resolveRowKeys(grid, msg, metaFor(msg.id)).forEach(function (rk) {
+          grid.setValue(rk, msg.columnName, msg.value);
+        });
       });
     });
 
     Shiny.addCustomMessageHandler("toaster-grid-get-data", function (msg) {
       withGrid(msg, function (grid) {
-        Shiny.setInputValue(msg.id + "_data", grid.getData(), {
+        var meta = metaFor(msg.id);
+        Shiny.setInputValue(
+          msg.id + "_data",
+          sanitizeRows(grid.getData(), meta.types),
+          { priority: "event" }
+        );
+      });
+    });
+
+    Shiny.addCustomMessageHandler("toaster-grid-validate", function (msg) {
+      withGrid(msg, function (grid) {
+        var result;
+        try {
+          result = grid.validate();
+        } catch (e) {
+          console.warn("toasteR: validate() failed", e);
+          result = [];
+        }
+        Shiny.setInputValue(msg.id + "_validation", result || [], {
           priority: "event"
         });
       });
+    });
+
+    // gridSync() turns on wholesale data pushes for one grid. It arrives at
+    // server start-up, before the grid exists, so it writes to the metadata
+    // registry rather than going through withGrid().
+    Shiny.addCustomMessageHandler("toaster-grid-sync", function (msg) {
+      metaFor(msg.id).sync = msg.enable !== false;
     });
   }
 })();
