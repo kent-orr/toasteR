@@ -18,7 +18,8 @@ the full TOAST UI Grid API whenever you need it, without fighting the wrapper.
 - In-place CRUD (`add` / `remove` / `reset` / `setValue` / `getData`) with no
   full re-render
 - Raw JavaScript callbacks from R with [`js()`]
-- No build step — TOAST UI Grid is loaded from CDN
+- No build step — TOAST UI Grid is loaded from CDN at a pinned, tested version
+  (override with `gridOutput("grid", version = "4.21.22")`)
 
 ## Installation
 
@@ -62,6 +63,16 @@ output$grid <- renderGrid(
   )
 )
 ```
+
+Available editors are `"text"`, `"password"`, `"checkbox"`, `"radio"`,
+`"select"`, `"datePicker"`, and `"number"`. An unrecognised name is an error in
+R, rather than a cell that silently refuses to open in the browser.
+
+> **`"number"` is toasteR's own.** TOAST UI Grid has no numeric editor, so
+> toasteR supplies one. It renders an `input[type=number]` (accepting `min`,
+> `max`, and `step` via `list(type = "number", options = ...)`) and returns a
+> **numeric** value, so editing a numeric column doesn't quietly turn it into
+> text. Every other editor is the grid's own.
 
 ## CRUD from the server
 

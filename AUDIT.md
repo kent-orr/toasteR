@@ -4,6 +4,10 @@
 one question: how well suited is toasteR, today, for making table editing in Shiny
 intuitive and stable for R-native users?*
 
+*Update: the seven bugs below have since been fixed with regression tests. The findings
+are kept as written — the "Fixed" notes record what changed. The architectural gaps
+(section "Architectural gaps") are still open and are the substance of the answer.*
+
 ## Verdict
 
 The bones are right. The layered API (`renderGrid()` → `Column()` → `js()` → proxy
@@ -11,13 +15,16 @@ functions), the decision to mutate the grid in place via custom messages instead
 re-rendering, and the honest `rowKey` documentation are all the correct architecture for
 an editing-first grid wrapper. As a **rendering** wrapper it is already pleasant.
 
-As an **editing** wrapper it is not yet stable. There is one confirmed bug that breaks
+As an **editing** wrapper it was not yet stable. There was one confirmed bug that broke
 the package's own README/demo at the moment a user edits a numeric cell, one injection
 vector, and — more importantly for the stated goal — three architectural gaps that every
 R-native user will hit within the first hour of building a real CRUD app: type
-round-tripping, server/client state divergence, and rowKey↔row mapping. None are hard to
-fix, but right now the README's promise ("first-class support for editing and CRUD
-workflows") is ahead of the implementation.
+round-tripping, server/client state divergence, and rowKey↔row mapping.
+
+The bugs are now fixed. The gaps are not, and they are the ones that matter: until an
+edit round-trips with its type intact and there is one documented answer to "which copy
+of my data is real", the README's promise ("first-class support for editing and CRUD
+workflows") stays ahead of the implementation.
 
 ---
 
@@ -41,6 +48,13 @@ workflows") is ahead of the implementation.
 
 ## Confirmed bugs
 
+> **Status: all fixed.** Every bug in this section has been addressed, with
+> regression tests. The R suite covers payload construction, column validation,
+> the CDN dependency wiring, and all five proxy functions; `tests/js/test-binding.js`
+> drives the browser binding in a stubbed realm (run by `tests/testthat/test-js-binding.R`,
+> skipped when node is absent). The architectural gaps in the next section
+> remain open.
+
 ### 1. `editor = "number"` does not exist in TOAST UI Grid — breaks README, docs, and demo
 
 TOAST UI Grid ships exactly five built-in editors: `text`, `password`, `checkbox`,
@@ -62,10 +76,13 @@ first thing a new user does with the demo throws in the console.
 but it requires the `tui-date-picker` JS/CSS bundles, which `grid_source()`
 (`R/output.R:21-37`) never loads. Documented as available, broken in practice.
 
-**Fix:** map `editor = "number"` to a real implementation — either register a small
-custom number editor inside `toasteR.js` (tui.grid supports custom editor classes) or
-translate it to `text` + `validation = list(dataType = "number")`. Load the date-picker
-assets when any column asks for `datePicker`, or remove it from the docs until then.
+**Fixed.** `toasteR.js` now defines a `NumberEditor` class and swaps it in wherever a
+column asks for `editor = "number"`; its `getValue()` returns a *number*, so editing a
+numeric cell no longer stringifies it. `Column()` validates editor names in R, so a typo
+names the offending column instead of failing silently in the browser. The date picker's
+JavaScript turns out to be bundled inside the Grid distribution (it is a regular npm
+dependency), so only its stylesheet was missing — `grid_source()` now loads it by default,
+opt out with `datePicker = FALSE`.
 
 ### 2. `reviveJs()` walks user data and `eval()`s it — injection vector
 
@@ -75,8 +92,9 @@ assets when any column asks for `datePicker`, or remove it from the docs until t
 input, DB rows, CSV upload) and any user can execute arbitrary JS in every viewer's
 session by typing `<js>fetch(...)</js>` into a stored field.
 
-**Fix:** revive only the config subtree (`columns`, top-level options), never
-`options.data`. This is a one-line restructure: `reviveJs(payload.options.columns)` etc.
+**Fixed.** `reviveConfig()` walks the config and deliberately skips `data`, so a cell
+value that looks like a sentinel renders as ordinary text. Covered by two harness tests
+(top-level and nested) that fail if the old whole-payload revival is restored.
 
 ### 3. CDN assets injected as raw tags — duplicated, unpinned, online-only
 
@@ -95,13 +113,25 @@ Related nit: the toasteR htmlDependency uses `src = system.file(package = "toast
 (`R/output.R:33`) — the package **root** — so DESCRIPTION, R sources, etc. become
 web-servable. Point it at a dedicated `inst/assets/` directory.
 
+A fourth problem surfaced while fixing this: the CDN serves tagged builds under
+`v<version>/`, but `grid_source()` built `.../grid/%s`, so the `version = "4.21.21"`
+shown in its own documentation produced a 404.
+
+**Fixed.** All three assets are now real `htmlDependency()` objects (so two grids on a
+page load the bundle once), the default version is pinned to `4.21.22` rather than
+`latest`, `tui_cdn_base()` adds the `v` prefix and accepts either form, and the binding
+moved to `inst/assets/` so only it is web-servable. Vendoring the assets for offline use
+remains worthwhile but needs network access this environment does not have.
+
 ### 4. `Column()` leaks a stray `editable` key into every column config
 
 `editable` defaults to `FALSE` (not `NULL`) in `R/columns.R:68`, and
 `Filter(Negate(is.null), args)` (`R/columns.R:100`) keeps it, so **every** column
 serializes `"editable": false` — not a tui.grid column option. Harmless today, but it's
-noise in every payload and a trap if tui.grid ever assigns that key meaning. Make the
-default `NULL` and drop it before serializing.
+noise in every payload and a trap if tui.grid ever assigns that key meaning.
+
+**Fixed.** `editable` now defaults to `NULL` and is never serialized. It stays as R-side
+sugar: `TRUE` selects a text editor, `FALSE` strips any editor supplied.
 
 ### 5. `renderGrid()` is not a real Shiny render function
 
@@ -114,18 +144,28 @@ It returns a bare closure (`R/render.R:116`) instead of going through
   exists. `if (is.null(data)) return(NULL)` is the minimum.
 - No proper integration with `outputOptions()`, async/promises, or snapshot testing.
 
+**Fixed.** `renderGrid()` now goes through `shiny::createRenderFunction()`, returning
+`NULL` (rendering nothing, leaving any existing grid alone) when the expression yields
+`NULL`. Payload construction moved to an internal `grid_payload()`, which is what the
+unit tests exercise directly.
+
 ### 6. `flatten_columns()` unwrap heuristic can corrupt raw definitions
 
 The `while` loop (`R/render.R:20-22`) unwraps any single-element list-of-list. A raw
 (non-`Column()`) definition with exactly one list-valued key — e.g.
 `list(list(filter = list(type = "select")))` — gets unwrapped into its inner value,
-silently producing a broken column. Tag `Column()` output with an S3 class and unwrap
-only tagged objects.
+silently producing a broken column.
+
+**Fixed.** `Column()` tags its output with a `toasteR_column` class and `flatten_columns()`
+recurses only into genuinely unnamed containers, so raw definitions pass through intact.
 
 ### 7. Minor JS edge
 
 `binding.renderValue` (`inst/toasteR.js:136-141`) doesn't guard `data == null`;
-`renderGrid(el, null)` then throws on `payload.theme`. Cheap null-check.
+`renderGrid(el, null)` then throws on `payload.theme`.
+
+**Fixed.** `renderValue` returns early on `null`/`undefined`, leaving the existing grid
+in place — which is what pairs with the `NULL` handling in fix 5.
 
 ---
 

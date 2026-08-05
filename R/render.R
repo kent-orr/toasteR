@@ -1,46 +1,114 @@
 #' Flatten nested column lists into a flat list of column objects
 #'
-#' @param columns A list or vector that may contain nested column definitions,
-#'   e.g. the output of one or more [Column()] calls combined with `c()`.
+#' Accepts the shapes users actually write: the output of one or more [Column()]
+#' calls combined with `c()`, raw named lists, and lists of either.
+#'
+#' Column definitions produced by [Column()] carry a `"toasteR_column"` class, so
+#' they are recognised outright. Raw definitions are identified by having a
+#' `name` element — the one field TOAST UI Grid requires of every column. Only
+#' genuinely unnamed containers are recursed into, so a raw definition whose sole
+#' entry happens to be a list (e.g. `list(filter = list(type = "select"))`) is no
+#' longer mistaken for a wrapper and unwrapped into nonsense.
+#'
+#' @param columns A list or vector that may contain nested column definitions.
 #' @return A flat, unnamed list of column definition objects.
 #' @keywords internal
 #' @noRd
 flatten_columns <- function(columns) {
-  if (length(columns) == 0) {
-    return(structure(list(), names = NULL))
-  }
-
   result <- list()
 
-  for (i in seq_along(columns)) {
-    item <- columns[[i]]
-
-    # Unwrap single-element lists that contain the actual column definition.
-    # This handles Column() output: list(list(header = ..., name = ...)).
-    while (is.list(item) && length(item) == 1 && is.list(item[[1]])) {
-      item <- item[[1]]
+  add <- function(item) {
+    if (inherits(item, "toasteR_column")) {
+      # Drop the marker class so jsonlite serializes a plain object.
+      result[[length(result) + 1L]] <<- unclass(item)
+      return(invisible(NULL))
     }
 
-    result[[length(result) + 1]] <- item
+    if (is.list(item) && is.null(names(item))) {
+      # An unnamed container: recurse into it.
+      for (sub in item) add(sub)
+      return(invisible(NULL))
+    }
+
+    result[[length(result) + 1L]] <<- item
+    invisible(NULL)
   }
+
+  for (i in seq_along(columns)) add(columns[[i]])
 
   # Return an unnamed list so it serializes as a JSON array.
   structure(result, names = NULL)
 }
 
 
+#' Build the JSON payload consumed by the toasteR output binding
+#'
+#' Split out from [renderGrid()] so the config-building logic can be exercised
+#' directly, without standing up a Shiny session.
+#'
+#' @inheritParams renderGrid
+#' @param data A `data.frame`.
+#' @param extra A list of additional config entries (the `...` of `renderGrid()`).
+#' @return A JSON string.
+#' @keywords internal
+#' @noRd
+grid_payload <- function(data,
+                         columns = list(),
+                         editable = TRUE,
+                         autoColumns = TRUE,
+                         options = list(),
+                         events = "editingFinish",
+                         theme = NULL,
+                         extra = list(),
+                         .opts = list()) {
+  if (!is.data.frame(data)) {
+    stop("renderGrid() expression must return a data.frame", call. = FALSE)
+  }
+
+  config <- list(data = rows_to_list(data))
+
+  if (length(columns) > 0) {
+    config$columns <- flatten_columns(columns)
+  } else if (autoColumns) {
+    config$columns <- unname(lapply(names(data), function(col) {
+      col_def <- list(header = col, name = col)
+      if (isTRUE(editable)) {
+        col_def$editor <- "text"
+      }
+      col_def
+    }))
+  }
+
+  # Merge with precedence ... > .opts > options > base config. Drop earlier
+  # duplicate names so the highest-precedence value wins (and no duplicate JSON
+  # keys are emitted).
+  config <- c(config, options, .opts, extra)
+  config <- config[!duplicated(names(config), fromLast = TRUE)]
+
+  payload <- list(
+    options = config,
+    events = events,
+    theme = theme
+  )
+
+  jsonlite::toJSON(payload, auto_unbox = TRUE, null = "null")
+}
+
+
 #' Render a TOAST UI Grid in Shiny
 #'
 #' @description
-#' Creates a reactive TOAST UI Grid for use in Shiny applications. Returns a
-#' function that produces the JSON payload consumed by the toasteR JavaScript
-#' output binding.
+#' Creates a reactive TOAST UI Grid for use in Shiny applications. Assign the
+#' result to an `output$<id>` slot whose UI counterpart is [gridOutput()].
 #'
 #' This is a thin wrapper around TOAST UI Grid. For the complete list of options
 #' and features, see the
 #' \href{https://nhn.github.io/tui.grid/latest/}{official TOAST UI Grid documentation}.
 #'
-#' @param expr A reactive expression that returns a `data.frame`.
+#' @param expr A reactive expression that returns a `data.frame`. Returning
+#'   `NULL` renders nothing and leaves any existing grid in place, so an
+#'   expression gated on [shiny::req()] behaves the way it does elsewhere in
+#'   Shiny rather than painting an error into the UI.
 #' @param columns A vector (`c(...)`) or list of column definitions. Build them
 #'   with [Column()], or pass raw named lists. Each element must be a list
 #'   representing one column config (e.g. `list(name = "name", editor = "text")`).
@@ -70,13 +138,16 @@ flatten_columns <- function(columns) {
 #'   programmatic inclusion. Elements in `...` override matching keys in `.opts`.
 #' @param env The environment in which to evaluate `expr`.
 #' @param quoted Logical. Is `expr` already quoted? If not, it will be quoted.
+#' @param outputArgs A list of arguments passed to [gridOutput()] when the render
+#'   function is used in an interactive R Markdown document.
 #'
 #' @details
 #' JavaScript callbacks (such as a column `formatter`) must be wrapped using
-#' [js()] so they are interpreted as executable functions in the browser.
+#' [js()] so they are interpreted as executable functions in the browser. Cell
+#' *data* is never evaluated as JavaScript, so a value that happens to look like
+#' a `js()` sentinel is rendered as ordinary text.
 #'
-#' @return A function that returns a JSON string to be passed to the toasteR
-#'   output binding.
+#' @return A Shiny render function, suitable for assigning to an output slot.
 #'
 #' @examples
 #' \dontrun{
@@ -109,46 +180,31 @@ renderGrid <- function(
     ...,
     .opts = list(),
     env = parent.frame(),
-    quoted = FALSE) {
+    quoted = FALSE,
+    outputArgs = list()) {
 
   func <- shiny::exprToFunction(expr, env, quoted)
+  extra <- list(...)
 
-  function() {
-    data <- func()
-    if (!is.data.frame(data)) stop("Reactive must return a data.frame")
+  shiny::createRenderFunction(
+    func,
+    transform = function(data, session, name, ...) {
+      # NULL means "nothing to show yet"; the binding leaves the grid alone.
+      if (is.null(data)) return(NULL)
 
-    # Convert to a list of rows (each row a named list, not a data.frame).
-    data_list <- lapply(seq_len(nrow(data)), function(i) {
-      as.list(data[i, , drop = FALSE])
-    })
-
-    config <- list(data = data_list)
-
-    if (length(columns) > 0) {
-      cols <- flatten_columns(columns)
-      config$columns <- unname(cols)
-    } else if (autoColumns) {
-      config$columns <- unname(lapply(names(data), function(col) {
-        col_def <- list(header = col, name = col)
-        if (isTRUE(editable)) {
-          col_def$editor <- "text"
-        }
-        col_def
-      }))
-    }
-
-    # Merge with precedence ... > .opts > options > base config. Drop earlier
-    # duplicate names so the highest-precedence value wins (and no duplicate JSON
-    # keys are emitted).
-    config <- c(config, options, .opts, list(...))
-    config <- config[!duplicated(names(config), fromLast = TRUE)]
-
-    payload <- list(
-      options = config,
-      events = events,
-      theme = theme
-    )
-
-    jsonlite::toJSON(payload, auto_unbox = TRUE, null = "null")
-  }
+      grid_payload(
+        data,
+        columns = columns,
+        editable = editable,
+        autoColumns = autoColumns,
+        options = options,
+        events = events,
+        theme = theme,
+        extra = extra,
+        .opts = .opts
+      )
+    },
+    outputFunc = gridOutput,
+    outputArgs = outputArgs
+  )
 }

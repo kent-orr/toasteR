@@ -9,15 +9,22 @@ test_that("Column() returns a one-element list wrapping the config", {
   expect_identical(cfg$editor, "text")
 })
 
-test_that("supplying an editor implicitly enables editing", {
-  cfg <- Column("Name", "name", editor = "text")[[1]]
-  expect_true(cfg$editable)
-})
-
 test_that("editable = TRUE with no editor defaults to a text editor", {
   cfg <- Column("Name", "name", editable = TRUE)[[1]]
   expect_identical(cfg$editor, "text")
-  expect_true(cfg$editable)
+})
+
+test_that("editable = FALSE strips a supplied editor", {
+  cfg <- Column("Name", "name", editor = "text", editable = FALSE)[[1]]
+  expect_false("editor" %in% names(cfg))
+})
+
+test_that("`editable` is never sent to the grid", {
+  # TOAST UI Grid has no `editable` column option; editing is driven entirely by
+  # the presence of `editor`, so emitting it would just be noise.
+  expect_false("editable" %in% names(Column("Name", "name", editor = "text")[[1]]))
+  expect_false("editable" %in% names(Column("Name", "name", editable = TRUE)[[1]]))
+  expect_false("editable" %in% names(Column("Name", "name")[[1]]))
 })
 
 test_that("NULL options are dropped from the config", {
@@ -33,4 +40,40 @@ test_that("... overrides matching keys in .opts", {
     align = "right"
   )[[1]]
   expect_identical(cfg$align, "right")
+})
+
+test_that("Column() output carries the toasteR_column marker class", {
+  expect_s3_class(Column("A", "a")[[1]], "toasteR_column")
+})
+
+
+# Editor validation ----------------------------------------------------------
+
+test_that("every documented editor type is accepted", {
+  for (ed in known_editors) {
+    expect_identical(Column("A", "a", editor = ed)[[1]]$editor, ed)
+  }
+})
+
+test_that("an unknown editor is rejected in R, naming the column", {
+  # Regression: `editor = "spinner"` used to serialize happily and then fail
+  # silently in the browser the first time a user double-clicked the cell.
+  expect_error(
+    Column("Score", "score", editor = "spinner"),
+    'Unknown editor "spinner" for column "score"'
+  )
+  expect_error(Column("A", "a", editor = "numeric"), "Available editors are")
+})
+
+test_that("list-form and js() editors bypass name validation", {
+  cfg <- Column("A", "a", editor = list(type = "number", options = list(min = 0)))[[1]]
+  expect_identical(cfg$editor$type, "number")
+
+  custom <- Column("A", "a", editor = js("MyEditorClass"))[[1]]
+  expect_s3_class(custom$editor, "toasteR_js")
+
+  expect_error(
+    Column("A", "a", editor = list(type = "spinner")),
+    "Unknown editor"
+  )
 })

@@ -1,3 +1,57 @@
+# Editor types toasteR accepts. TOAST UI Grid itself provides text, password,
+# checkbox, radio and select, plus datePicker (whose JavaScript ships inside the
+# Grid bundle). "number" is implemented by toasteR's own editor class in
+# inst/assets/toasteR.js, because the Grid has no numeric editor of its own.
+known_editors <- c(
+  "text", "password", "checkbox", "radio", "select", "datePicker", "number"
+)
+
+
+#' Validate an `editor` argument
+#'
+#' Catches typos and non-existent editor names in R, where the error can name the
+#' offending column, rather than letting the grid fail silently in the browser
+#' the first time a user double-clicks a cell.
+#'
+#' @param editor The `editor` value supplied to [Column()].
+#' @param name The column name, used in the error message.
+#' @return `editor`, unchanged.
+#' @keywords internal
+#' @noRd
+check_editor <- function(editor, name = NULL) {
+  if (is.null(editor)) return(NULL)
+
+  # js() values and custom editor classes are passed straight through.
+  if (inherits(editor, "toasteR_js")) return(editor)
+
+  type <- if (is.character(editor)) {
+    editor
+  } else if (is.list(editor)) {
+    editor$type
+  } else {
+    NULL
+  }
+
+  # Only validate plain string types; anything else (a js() class, a list with a
+  # non-character type) is the user reaching for the full Grid API.
+  if (is.character(type) && length(type) == 1 && !inherits(type, "toasteR_js")) {
+    if (!type %in% known_editors) {
+      stop(
+        sprintf(
+          "Unknown editor \"%s\"%s. Available editors are: %s. For anything else, supply a custom editor class with js().",
+          type,
+          if (is.null(name)) "" else sprintf(" for column \"%s\"", name),
+          paste0("\"", known_editors, "\"", collapse = ", ")
+        ),
+        call. = FALSE
+      )
+    }
+  }
+
+  editor
+}
+
+
 #' Define a TOAST UI Grid Column
 #'
 #' @description
@@ -12,17 +66,27 @@
 #' JavaScript callbacks (such as a `formatter`) must be wrapped using [js()] so
 #' they are interpreted as executable functions in the browser.
 #'
-#' Supplying `editor` implicitly enables editing. If `editable = TRUE` and no
-#' `editor` is provided, a plain text editor (`editor = "text"`) is used.
+#' Editing is controlled entirely by `editor`: a column with an editor is
+#' editable, a column without one is not. `editable` is convenience sugar on top
+#' of that — `editable = TRUE` selects a text editor, `editable = FALSE` removes
+#' whatever editor was supplied. It is never sent to the grid.
 #'
 #' @param header The column header text to display.
 #' @param name The field name in the data corresponding to this column. This is
 #'   the key TOAST UI Grid uses to look up each row's value, so it must match a
 #'   column name in your `data.frame`.
-#' @param editor Editor type (`"text"`, `"number"`, `"checkbox"`, `"radio"`,
-#'   `"select"`, `"datePicker"`), a list of the form
-#'   `list(type = ..., options = ...)`, or a JS function via [js()]. Supplying
-#'   this parameter implicitly enables editing.
+#' @param editor Editor type, a list of the form `list(type = ..., options =
+#'   ...)`, or a custom editor class via [js()]. Supplying this parameter
+#'   implicitly enables editing. Valid types are `"text"`, `"password"`,
+#'   `"checkbox"`, `"radio"`, `"select"`, `"datePicker"`, and `"number"`.
+#'
+#'   `"number"` is supplied by toasteR rather than by TOAST UI Grid: it renders
+#'   an `input[type=number]` and returns a *numeric* value, so editing a numeric
+#'   column does not turn it into text. It accepts `min`, `max` and `step` via
+#'   `list(type = "number", options = list(min = 0, max = 10))`.
+#'
+#'   `"datePicker"` needs the date-picker stylesheet, which [gridOutput()] loads
+#'   by default (see the `datePicker` argument of [grid_source()]).
 #' @param sortable Logical. Whether the column can be sorted by clicking its
 #'   header.
 #' @param sortingType Sort direction to start with, `"asc"` or `"desc"`. Only
@@ -35,8 +99,9 @@
 #' @param width Fixed column width in pixels (numeric) .
 #' @param hidden Logical. Whether the column is hidden.
 #' @param resizable Logical. Whether the user can resize this column.
-#' @param editable Logical. If `TRUE`, cells are editable. When `TRUE` and
-#'   `editor` is `NULL`, a text editor is used.
+#' @param editable Logical convenience switch. `TRUE` gives the column a text
+#'   editor when no `editor` is supplied; `FALSE` strips any editor, making the
+#'   column read-only. `NULL` (the default) leaves `editor` as given.
 #' @param ... Additional named TOAST UI Grid column options.
 #' @param .opts A named list of column options that can be reused
 #'   programmatically. Values in `...` override matching keys in `.opts`.
@@ -65,21 +130,22 @@ Column <- function(
     width = NULL,
     hidden = NULL,
     resizable = NULL,
-    editable = FALSE,
+    editable = NULL,
     ...,
     .opts = list()
 ) {
-  editable_missing <- missing(editable)
-  editor_missing <- missing(editor)
-
-  if (!editor_missing && editable_missing) {
-    editable <- TRUE
-  }
-
-  if (isTRUE(editable) && editor_missing) {
+  if (isTRUE(editable) && is.null(editor)) {
     editor <- "text"
+  } else if (identical(editable, FALSE)) {
+    # An explicit editable = FALSE wins over a supplied editor.
+    editor <- NULL
   }
 
+  editor <- check_editor(editor, name)
+
+  # Note: `editable` is deliberately absent. TOAST UI Grid has no such column
+  # option — editing is driven by the presence of `editor` — so emitting it
+  # would just be noise in every payload.
   args <- list(
     header = header,
     name = name,
@@ -91,13 +157,15 @@ Column <- function(
     align = align,
     width = width,
     hidden = hidden,
-    resizable = resizable,
-    editable = editable
+    resizable = resizable
   )
 
   # Merge with precedence ... > args > .opts. c() keeps duplicate names, so drop
   # earlier duplicates to keep the last (highest-precedence) value for each key.
   config <- c(.opts, Filter(Negate(is.null), args), list(...))
   config <- config[!duplicated(names(config), fromLast = TRUE)]
-  return(list(config))
+
+  # Tag the definition so flatten_columns() can recognise it without guessing
+  # from its shape.
+  list(structure(config, class = "toasteR_column"))
 }
