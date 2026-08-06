@@ -1,6 +1,6 @@
 Package: toasteR
 Title: TOAST UI Grid Integration for Shiny Applications
-Version: 0.0.1
+Version: 0.0.2
 Authors@R:
     person("Kent", "Orr", , "orr.kent@pawpawanalytics.com", role = c("aut", "cre"))
 Description: Provides an interface for integrating TOAST UI Grid tables into

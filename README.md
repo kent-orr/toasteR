@@ -185,8 +185,13 @@ stays with you.
 Two tabs: the grid CRUD demo and the calendar demo.
 
 ```r
-shiny::runApp(system.file("examples/crud", package = "toasteR"))
+toasteR:::example()
 ```
+
+Internal, and reachable by `:::` only — `example` is [`utils::example()`](https://rdrr.io/r/utils/example.html)
+in every attached session, and masking it would be a poor trade for two colons.
+Arguments go through to `shiny::runApp()`, so `toasteR:::example(display.mode = "showcase")`
+puts the source beside the running app.
 
 ## License
 

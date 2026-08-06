@@ -4,7 +4,7 @@
 # Calendar demo.
 #
 # Run with:
-#   shiny::runApp(system.file("examples/crud", package = "toasteR"))
+#   toasteR:::example()
 # or, during development:
 #   devtools::load_all(); shiny::runApp("inst/examples/crud")
 
