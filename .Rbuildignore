@@ -5,5 +5,6 @@
 ^\.github$
 ^README\.Rmd$
 ^_pkgdown\.yml$
+^site$
 ^docs$
 ^AUDIT\.md$

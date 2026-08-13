@@ -8,7 +8,7 @@ Description: Provides an interface for integrating TOAST UI Grid tables into
     and editable grids with CRUD support, while retaining direct access to the
     full TOAST UI Grid API for advanced customization.
 License: MIT + file LICENSE
-URL: https://github.com/kent-orr/toasteR
+URL: https://github.com/kent-orr/toasteR, https://kent-orr.github.io/toasteR/
 BugReports: https://github.com/kent-orr/toasteR/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

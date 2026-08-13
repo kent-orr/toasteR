@@ -1,0 +1,169 @@
+---
+title: "Grids"
+subtitle: "Columns, editors, server-side CRUD, and the event contract."
+---
+
+A grid is two calls: [`gridOutput()`](../reference/gridOutput.html) in the UI
+and [`renderGrid()`](../reference/renderGrid.html) in the server.
+
+```r
+library(shiny)
+library(toasteR)
+
+ui <- fluidPage(gridOutput("grid"))
+
+server <- function(input, output, session) {
+  output$grid <- renderGrid(head(mtcars), editable = TRUE)
+}
+
+shinyApp(ui, server)
+```
+
+With `autoColumns = TRUE` (the default) the columns are inferred from the
+data.frame you hand it. Everything below is about taking that over.
+
+## Columns
+
+[`Column()`](../reference/Column.html) describes one column. Pass a vector of
+them to `renderGrid(columns = )`.
+
+```r
+output$grid <- renderGrid(
+  df,
+  columns = c(
+    Column("Name",  "name",  editor = "text"),
+    Column("Score", "score", editor = "number", sortable = TRUE),
+    Column("Active", "active",
+           formatter = js("(p) => p.value ? 'Yes' : 'No'"))
+  )
+)
+```
+
+`header` is what the user reads; `name` is the column in your data.frame.
+Anything TOAST UI Grid accepts on a column definition can be passed through
+`...` or `.opts`, so the wrapper never becomes the ceiling.
+
+### Editors
+
+Available editors are `"text"`, `"password"`, `"checkbox"`, `"radio"`,
+`"select"`, `"datePicker"`, and `"number"`. An unrecognised name is an error in
+R, rather than a cell that silently refuses to open in the browser.
+
+::: {.callout-note}
+## `"number"` is toasteR's own
+
+TOAST UI Grid has no numeric editor, so toasteR supplies one. It renders an
+`input[type=number]` (accepting `min`, `max`, and `step` via
+`list(type = "number", options = ...)`) and returns a **numeric** value, so
+editing a numeric column doesn't quietly turn it into text. Every other editor
+is the grid's own.
+:::
+
+### Raw JavaScript
+
+[`js()`](../reference/js.html) marks a string as JavaScript rather than data,
+so it survives serialisation as a function instead of arriving quoted. Use it
+for formatters, renderers, and any Grid option that expects a callback.
+
+```r
+Column("Active", "active", formatter = js("(p) => p.value ? 'Yes' : 'No'"))
+```
+
+## CRUD from the server
+
+The proxy functions change a live grid in place — no re-render, no lost scroll
+position or sort order.
+
+```r
+observeEvent(input$add,    gridAddRow("grid", data.frame(name = "New", score = 0)))
+observeEvent(input$delete, gridRemoveRow("grid", input$grid$rowKey))
+observeEvent(input$reload, gridResetData("grid", fresh_data()))
+observeEvent(input$save,   gridGetData("grid"))  # -> input$grid_data
+```
+
+[`gridGetData()`](../reference/gridGetData.html) is the odd one out: it asks
+rather than tells, and the answer arrives asynchronously on
+`input$<outputId>_data`.
+
+::: {.callout-important}
+## rowKey vs. index
+
+TOAST UI Grid identifies rows by an internal `rowKey` (assigned automatically,
+stable across sorting and filtering), **not** by positional index. Read the
+`rowKey` from a forwarded event (`input$grid$rowKey`) and pass that same value
+back to [`gridRemoveRow()`](../reference/gridRemoveRow.html) /
+[`gridSetValue()`](../reference/gridSetValue.html).
+:::
+
+## Every change reports itself
+
+TOAST UI Grid's event bus covers cells, selection and paging — it fires
+**nothing at all** when a row is added or removed. So toasteR synthesizes those
+events itself, at the moment it makes the change.
+
+| `action` | fired when | carries |
+| --- | --- | --- |
+| `addRow` | a row was inserted | `rowKey`, `index`, `row`, `origin` |
+| `removeRow` | a row was deleted | `rowKey`, `index`, `row`, `origin` |
+| `resetData` | the dataset was replaced | `rowCount`, `origin` |
+| `editingFinish` | a cell edit ended | `rowKey`, `columnName`, `value` |
+| `afterChange` | cells changed, incl. paste | `changes`, `origin` (`"cell"`/`"paste"`/`"delete"`) |
+
+They arrive the same way whichever side caused the change — a right-click
+delete and a `gridRemoveRow()` call are the same event, differing only in
+`origin` (`"user"` or `"server"`). Two things this buys you that were
+previously unreachable from R:
+
+```r
+observeEvent(input$grid, {
+  ev <- input$grid
+
+  # The rowKey is assigned in the browser. Without this event, a row you just
+  # created is one you have no way to address.
+  if (ev$action == "addRow")    rv$keys <- c(rv$keys, ev$rowKey)
+
+  # `row` is the row as it was, captured before the removal — the server may
+  # never have held a copy of it.
+  if (ev$action == "removeRow") message("dropped: ", ev$row$name)
+})
+```
+
+::: {.callout-warning}
+## Watch for loops
+
+Both origins are reported, so an observer that answers `input$grid` with a
+proxy call will hear its own answer. Guard on `ev$origin == "user"` when that
+matters.
+:::
+
+## `gridMode()` — what users may do
+
+[`gridMode()`](../reference/gridMode.html) says which row actions the grid
+offers and, as a consequence, which events reach Shiny. The two halves are
+deliberately inseparable: a delete item that reports nothing leaves the server
+serving rows that are already gone.
+
+```r
+output$grid <- renderGrid(df, mode = gridMode("crud"))      # the default
+
+gridMode("edit")                          # cells editable, row set is the server's
+gridMode("readonly")                      # a display grid; nothing forwarded
+gridMode("crud", delete = FALSE)          # rows may be added but never deleted
+gridMode("crud", menu = FALSE)            # keep the events, drop the right-click menu
+gridMode("crud", labels = c(delete = "Remove this person"))
+```
+
+The `create` and `delete` actions appear as a right-click row menu, built with
+TOAST UI Grid's own `contextMenu`. Supply a `contextMenu` of your own through
+`options` and it wins outright.
+
+## Reaching past the wrapper
+
+`renderGrid(options = )` is handed to the Grid constructor, and
+`renderGrid(events = )` binds native Grid events. Between those two and
+`Column(..., .opts = )`, the whole TOAST UI Grid API stays in reach without
+toasteR needing an argument for it.
+
+Assets come from CDN at pinned, tested versions.
+[`grid_source()`](../reference/grid_source.html) builds the dependency, and
+`gridOutput("grid", version = "4.21.22")` overrides the pin.

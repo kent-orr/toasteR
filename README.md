@@ -12,6 +12,8 @@ It is a sibling of [tabulatoR](https://github.com/kent-orr/tabulatoR): the same
 low-barrier, high-ceiling philosophy — start simple with defaults, then reach for
 the full TOAST UI Grid API whenever you need it, without fighting the wrapper.
 
+📖 **Documentation: <https://kent-orr.github.io/toasteR/>**
+
 ## Features
 
 - Editable cells reported straight back to Shiny inputs

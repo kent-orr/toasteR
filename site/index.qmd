@@ -1,0 +1,92 @@
+---
+title: "toasteR"
+subtitle: "TOAST UI Grid and Calendar for Shiny."
+toc: false
+---
+
+**toasteR** embeds [TOAST UI Grid](https://ui.toast.com/tui-grid) tables and
+[TOAST UI Calendar](https://ui.toast.com/tui-calendar) calendars in
+[Shiny](https://shiny.posit.co) applications, with first-class support for
+editing and CRUD workflows.
+
+It is a sibling of [tabulatoR](https://github.com/kent-orr/tabulatoR): the same
+low-barrier, high-ceiling philosophy — start simple with defaults, then reach
+for the full TOAST UI API whenever you need it, without fighting the wrapper.
+
+## Installation
+
+```r
+# install.packages("remotes")
+remotes::install_github("kent-orr/toasteR")
+```
+
+## Quick start
+
+```r
+library(shiny)
+library(toasteR)
+
+ui <- fluidPage(
+  gridOutput("grid"),
+  verbatimTextOutput("evt")
+)
+
+server <- function(input, output, session) {
+  output$grid <- renderGrid(head(mtcars), editable = TRUE)
+  output$evt  <- renderPrint(str(input$grid))
+}
+
+shinyApp(ui, server)
+```
+
+Edit a cell and the change arrives in `input$grid` as a list with `action`
+(`"editingFinish"`), `rowKey`, `columnName`, and `value`. Right-click a row to
+insert or delete one, and that arrives on the same input with `action` set to
+`"addRow"` or `"removeRow"`.
+
+## What you get
+
+- Editable cells reported straight back to Shiny inputs
+- Sorting, filtering, and formatting via the native Grid API
+- In-place CRUD (`add` / `remove` / `reset` / `setValue` / `getData`) with no
+  full re-render
+- **The whole CRUD cycle is observable** — adds and deletes report themselves to
+  Shiny, whether the user or the server caused them
+- Raw JavaScript callbacks from R with [`js()`](reference/js.html)
+- Editing modes and modal event forms: [`gridMode()`](reference/gridMode.html),
+  [`calendarMode()`](reference/calendarMode.html),
+  [`calendarForm()`](reference/calendarForm.html),
+  [`calendarField()`](reference/calendarField.html)
+- A calendar with the same shape:
+  [`calendarOutput()`](reference/calendarOutput.html) /
+  [`renderCalendar()`](reference/renderCalendar.html), R `Date`/`POSIXct`
+  columns handled for you, and in-place event CRUD
+- No build step — TOAST UI assets are loaded from CDN at pinned, tested
+  versions (override with `gridOutput("grid", version = "4.21.22")`)
+
+## Where to next
+
+| | |
+|---|---|
+| [Grids](articles/grid.qmd) | Columns, editors, CRUD from the server, and the event contract |
+| [Calendar](articles/calendar.qmd) | Events in, gestures out, and who owns the data |
+| [Event forms](articles/forms.qmd) | Turning calendar gestures into Shiny modals |
+| [Reference](reference/index.qmd) | Every exported function |
+
+## Runnable demo
+
+Two tabs: the grid CRUD demo and the calendar demo.
+
+```r
+toasteR:::example()
+```
+
+Internal, and reachable by `:::` only — `example` is
+[`utils::example()`](https://rdrr.io/r/utils/example.html) in every attached
+session, and masking it would be a poor trade for two colons. Arguments go
+through to `shiny::runApp()`, so `toasteR:::example(display.mode = "showcase")`
+puts the source beside the running app.
+
+## License
+
+MIT © Kent Orr

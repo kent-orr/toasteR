@@ -1,0 +1,109 @@
+project:
+  type: website
+  output-dir: ../docs
+  pre-render: _build.R
+  post-render: _post-render.R
+  render:
+    - "*.qmd"
+    - "articles/*.qmd"
+    - "reference/*.qmd"
+
+# Nothing on this site executes: the examples are Shiny apps. The markdown
+# engine keeps knitr out of the build so the site renders from a bare checkout.
+engine: markdown
+
+website:
+  title: "toasteR"
+  description: "TOAST UI Grid and Calendar for Shiny."
+  site-url: "https://kent-orr.github.io/toasteR/"
+  repo-url: "https://github.com/kent-orr/toasteR"
+  repo-actions: [issue]
+  favicon: favicon.svg
+  page-navigation: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - text: Guides
+        menu:
+          - href: articles/grid.qmd
+            text: "Grids"
+          - href: articles/calendar.qmd
+            text: "Calendar"
+          - href: articles/forms.qmd
+            text: "Event forms"
+      - href: reference/index.qmd
+        text: Reference
+    right:
+      - icon: github
+        href: https://github.com/kent-orr/toasteR
+        aria-label: GitHub
+  sidebar:
+    - id: reference
+      title: "Reference"
+      style: floating
+      collapse-level: 2
+      contents:
+        - href: reference/index.qmd
+          text: "Overview"
+        - section: "Grid"
+          contents:
+            - reference/gridOutput.qmd
+            - reference/renderGrid.qmd
+            - reference/Column.qmd
+            - reference/gridMode.qmd
+            - reference/js.qmd
+            - reference/grid_source.qmd
+        - section: "Grid proxies"
+          contents:
+            - reference/gridAddRow.qmd
+            - reference/gridRemoveRow.qmd
+            - reference/gridSetValue.qmd
+            - reference/gridResetData.qmd
+            - reference/gridGetData.qmd
+        - section: "Calendar"
+          contents:
+            - reference/calendarOutput.qmd
+            - reference/renderCalendar.qmd
+            - reference/Calendar.qmd
+            - reference/calendarMode.qmd
+            - reference/calendar_source.qmd
+        - section: "Calendar proxies"
+          contents:
+            - reference/calendarAddEvent.qmd
+            - reference/calendarUpdateEvent.qmd
+            - reference/calendarDeleteEvent.qmd
+            - reference/calendarSetEvents.qmd
+            - reference/calendarSetView.qmd
+            - reference/calendarNavigate.qmd
+            - reference/calendarSetDate.qmd
+        - section: "Event forms"
+          contents:
+            - reference/calendarForm.qmd
+            - reference/calendarFields.qmd
+            - reference/calendarField.qmd
+            - reference/calendarDateTimeField.qmd
+            - reference/calendarTimezoneField.qmd
+            - reference/calendarDateTimeInput.qmd
+        - section: "Package"
+          contents:
+            - reference/toasteR-package.qmd
+  page-footer:
+    left: "MIT © Kent Orr"
+    right:
+      - icon: github
+        href: https://github.com/kent-orr/toasteR
+        aria-label: GitHub
+
+format:
+  html:
+    theme:
+      light: [cosmo, styles.scss]
+      dark: [darkly, styles.scss]
+    toc: true
+    toc-depth: 3
+    code-copy: true
+    code-overflow: wrap
+    highlight-style: github
+    link-external-newwindow: true
+    link-external-filter: '^(?:http:|https:)\/\/kent-orr\.github\.io\/toasteR'

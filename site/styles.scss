@@ -1,0 +1,75 @@
+/*-- scss:defaults --*/
+
+$font-size-root: 16px;
+$toc-font-size: 0.85rem;
+$code-block-font-size: 0.85em;
+
+/*-- scss:rules --*/
+
+// Shared by the light and dark themes, so everything here has to derive its
+// colours from Bootstrap's CSS variables rather than naming them.
+
+.quarto-title .subtitle {
+  font-size: 1.05rem;
+  font-weight: 400;
+  opacity: 0.75;
+  margin-top: 0.15rem;
+}
+
+// Reference pages: the topic name is the title, so give it the monospace
+// treatment that makes a function page read as a function page.
+body.reference-page .quarto-title h1.title {
+  font-family: var(--bs-font-monospace);
+  font-size: 1.9rem;
+}
+
+// Rd \arguments becomes a headerless two-column table. Narrow the name column
+// and stop it wrapping mid-identifier.
+#arguments table,
+#value table {
+  width: 100%;
+  margin-bottom: 1rem;
+
+  td {
+    border-top: 1px solid var(--bs-border-color);
+    padding: 0.6rem 0.75rem 0.6rem 0;
+    vertical-align: top;
+  }
+
+  td:first-child {
+    width: 22%;
+    min-width: 8rem;
+    white-space: nowrap;
+    font-family: var(--bs-font-monospace);
+    font-size: 0.85em;
+  }
+
+  // Argument descriptions are prose; kill the paragraph margin on the last one
+  // so rows stay tight.
+  td > p:last-child {
+    margin-bottom: 0;
+  }
+}
+
+// The reference index is a set of link/description tables with no headers.
+body.reference-index table {
+  width: 100%;
+
+  td:first-child {
+    width: 30%;
+    min-width: 12rem;
+    white-space: nowrap;
+  }
+}
+
+// Callouts carry most of the "watch out for this" content in the guides.
+.callout {
+  margin-top: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+// Usage blocks are signatures, not examples — no copy button needed, but they
+// benefit from a little more breathing room than an inline snippet.
+#usage pre.sourceCode {
+  padding: 0.9rem 1rem;
+}

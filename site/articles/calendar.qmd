@@ -1,0 +1,121 @@
+---
+title: "Calendar"
+subtitle: "Events in, gestures out, and one copy of the truth."
+---
+
+The same wrapper approach applied to
+[TOAST UI Calendar](https://ui.toast.com/tui-calendar): a data.frame of events
+in, gestures back out as Shiny inputs.
+
+```r
+library(shiny)
+library(toasteR)
+
+events <- data.frame(
+  id    = c("1", "2"),
+  title = c("Kickoff", "Design review"),
+  start = as.POSIXct(c("2026-08-05 09:00", "2026-08-06 13:00")),
+  end   = as.POSIXct(c("2026-08-05 10:00", "2026-08-06 14:00"))
+)
+
+ui <- fluidPage(calendarOutput("cal"))
+
+server <- function(input, output, session) {
+  output$cal <- renderCalendar(
+    isolate(events),
+    view = "week",
+    on = c("clickEvent", "selectDateTime", "beforeUpdateEvent")
+  )
+
+  observeEvent(input$next_week, calendarNavigate("cal", "next"))
+}
+```
+
+`Date`/`POSIXct` columns are converted to ISO 8601 for you, and dates come back
+as UTC ISO strings.
+
+## Moving around
+
+| | |
+|---|---|
+| [`calendarSetView()`](../reference/calendarSetView.html) | switch between `"month"`, `"week"` and `"day"` |
+| [`calendarNavigate()`](../reference/calendarNavigate.html) | `"next"`, `"prev"`, `"today"` |
+| [`calendarSetDate()`](../reference/calendarSetDate.html) | jump to a specific date |
+
+The visible range is reported as `input$cal_range`, so you can load only the
+events currently on screen.
+
+## Changing what is drawn
+
+| | |
+|---|---|
+| [`calendarAddEvent()`](../reference/calendarAddEvent.html) | append one or more events |
+| [`calendarUpdateEvent()`](../reference/calendarUpdateEvent.html) | change one event in place |
+| [`calendarDeleteEvent()`](../reference/calendarDeleteEvent.html) | remove one event |
+| [`calendarSetEvents()`](../reference/calendarSetEvents.html) | replace the whole set |
+
+::: {.callout-important}
+## R owns the data
+
+A drag, resize or delete in the browser is *reported* (`input$cal`) but not
+applied — TOAST UI Calendar asks permission first, and toasteR leaves it that
+way. Update your data.frame, then confirm the change with a proxy call. There
+is one copy of the truth and it lives in R.
+:::
+
+## Calendar groups
+
+[`Calendar()`](../reference/Calendar.html) defines a named, coloured group that
+events can belong to via their `calendarId`.
+
+```r
+output$cal <- renderCalendar(
+  isolate(events),
+  calendars = c(
+    Calendar("work",     "Work",     backgroundColor = "#2563eb"),
+    Calendar("personal", "Personal", backgroundColor = "#16a34a")
+  )
+)
+```
+
+## `calendarMode()` — what users may do
+
+[`calendarMode()`](../reference/calendarMode.html) is the calendar's
+counterpart to `gridMode()`: it says which gestures are offered and which
+events are forwarded to Shiny.
+
+```r
+renderCalendar(isolate(events), mode = calendarMode("crud"))
+
+calendarMode("select")                 # events can be clicked, but not created or moved
+calendarMode("readonly")               # a display calendar; no gesture reaches Shiny
+calendarMode("crud", move = FALSE)     # create, edit and delete, but no dragging
+calendarMode("crud", popups = TRUE)    # keep TOAST UI's own popups instead of your own UI
+```
+
+`popups` defaults to `FALSE` because
+[`calendarForm()`](../reference/calendarForm.html) replaces those popups with
+Shiny modals, and showing both would put two competing dialogs on screen for
+the same gesture.
+
+`isReadOnly` is derived rather than configured: a calendar is read-only exactly
+when no gesture can mutate it, i.e. when both `create` and `move` are off.
+
+## Timezones
+
+::: {.callout-note}
+## Timezones are explicit
+
+[`renderCalendar()`](../reference/renderCalendar.html) and
+[`calendarForm()`](../reference/calendarForm.html) both default `tz` to the
+server's own zone, so the grid and the form agree about what `09:00` means and
+every viewer sees the same time. The date inputs report a wall clock and
+nothing else; the zone is applied in R, never read off the viewer's machine.
+Pass `tz = NULL` to `renderCalendar()` for a personal calendar that should
+render in each viewer's local zone instead.
+:::
+
+## Next
+
+Handling `input$cal` by hand is fine, but the common case — drag to create,
+click to edit — is two calls. See [Event forms](forms.qmd).

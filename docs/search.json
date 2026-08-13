@@ -1,0 +1,2774 @@
+[
+  {
+    "objectID": "reference/toasteR-package.html",
+    "href": "reference/toasteR-package.html",
+    "title": "toasteR",
+    "section": "",
+    "text": "Provides a low-barrier, high-ceiling interface for embedding TOAST UI Grid tables in Shiny applications. Start simple with sensible defaults, then drop down to the full TOAST UI Grid API whenever you need it. JavaScript callbacks are supplied from R via js().",
+    "crumbs": [
+      "Reference",
+      "Package",
+      "toasteR"
+    ]
+  },
+  {
+    "objectID": "reference/toasteR-package.html#description",
+    "href": "reference/toasteR-package.html#description",
+    "title": "toasteR",
+    "section": "",
+    "text": "Provides a low-barrier, high-ceiling interface for embedding TOAST UI Grid tables in Shiny applications. Start simple with sensible defaults, then drop down to the full TOAST UI Grid API whenever you need it. JavaScript callbacks are supplied from R via js().",
+    "crumbs": [
+      "Reference",
+      "Package",
+      "toasteR"
+    ]
+  },
+  {
+    "objectID": "reference/toasteR-package.html#authors",
+    "href": "reference/toasteR-package.html#authors",
+    "title": "toasteR",
+    "section": "Author(s)",
+    "text": "Author(s)\nMaintainer: Kent Orr orr.kent@pawpawanalytics.com",
+    "crumbs": [
+      "Reference",
+      "Package",
+      "toasteR"
+    ]
+  },
+  {
+    "objectID": "reference/toasteR-package.html#see-also",
+    "href": "reference/toasteR-package.html#see-also",
+    "title": "toasteR",
+    "section": "See Also",
+    "text": "See Also\nUseful links:\n\nhttps://github.com/kent-orr/toasteR\nhttps://kent-orr.github.io/toasteR/\nReport bugs at https://github.com/kent-orr/toasteR/issues",
+    "crumbs": [
+      "Reference",
+      "Package",
+      "toasteR"
+    ]
+  },
+  {
+    "objectID": "reference/renderCalendar.html",
+    "href": "reference/renderCalendar.html",
+    "title": "renderCalendar()",
+    "section": "",
+    "text": "Creates a reactive TOAST UI Calendar for use in Shiny applications. Assign the result to an ⁠output$&lt;id&gt;⁠ slot whose UI counterpart is calendarOutput().\nThis is a thin wrapper around TOAST UI Calendar. For the complete list of options, see the official TOAST UI Calendar documentation.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "renderCalendar()"
+    ]
+  },
+  {
+    "objectID": "reference/renderCalendar.html#description",
+    "href": "reference/renderCalendar.html#description",
+    "title": "renderCalendar()",
+    "section": "",
+    "text": "Creates a reactive TOAST UI Calendar for use in Shiny applications. Assign the result to an ⁠output$&lt;id&gt;⁠ slot whose UI counterpart is calendarOutput().\nThis is a thin wrapper around TOAST UI Calendar. For the complete list of options, see the official TOAST UI Calendar documentation.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "renderCalendar()"
+    ]
+  },
+  {
+    "objectID": "reference/renderCalendar.html#usage",
+    "href": "reference/renderCalendar.html#usage",
+    "title": "renderCalendar()",
+    "section": "Usage",
+    "text": "Usage\nrenderCalendar(\n  expr,\n  calendars = c(),\n  view = \"month\",\n  mode = NULL,\n  tz = default_tz(),\n  options = list(),\n  on = c(\"clickEvent\", \"selectDateTime\"),\n  ...,\n  .opts = list(),\n  env = parent.frame(),\n  quoted = FALSE,\n  outputArgs = list()\n)",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "renderCalendar()"
+    ]
+  },
+  {
+    "objectID": "reference/renderCalendar.html#arguments",
+    "href": "reference/renderCalendar.html#arguments",
+    "title": "renderCalendar()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\nexpr\nA reactive expression that returns a data.frame of events, one row per event. Returning NULL renders nothing and leaves any existing calendar in place, so an expression gated on shiny::req() behaves the way it does elsewhere in Shiny.\nRecognised columns are TOAST UI Calendar’s own event fields: id, calendarId, title, start, end, isAllday, category, location, state, attendees, body. start/end may be Date or POSIXct — they are converted to ISO 8601 for you, with Date staying a plain calendar day so an all-day event is not shifted by the viewer’s timezone. id and calendarId are filled in when absent, because TOAST UI Calendar addresses every event by that pair.\n\n\ncalendars\nA vector (c(...)) or list of calendar-group definitions. Build them with Calendar(), or pass raw named lists. Groups give events a shared name and colour.\n\n\nview\nThe initial view: \"month\" (the default), \"week\", or \"day\". Change it later with calendarSetView().\n\n\nmode\nA calendarMode() describing which gestures the calendar responds to. Supplying one sets the matching TOAST UI options and the matching Shiny listeners together, so mode = calendarMode(\"crud\") is all that is needed to make a calendar draggable and clickable. Anything you pass in options or on still wins. Defaults to NULL, leaving the calendar as TOAST UI Calendar ships it.\n\n\ntz\nThe IANA timezone the calendar renders in, e.g. \"America/New_York\". Defaults to the server’s own zone, so a time is the same time for every viewer and matches what calendarForm() shows in its modal. Pass NULL to render in each viewer’s local zone instead — correct for a personal calendar, wrong for a shared booking system.\n\n\noptions\nA named list of additional TOAST UI Calendar constructor options (e.g. isReadOnly, useDetailPopup, week, month, theme, template).\n\n\non\nA character vector of TOAST UI Calendar event names to forward to Shiny as input values. Each fired event sets ⁠input$&lt;outputId&gt;⁠ to a list containing an action field (the event name) plus the event’s own fields, with every date rendered as a UTC ISO 8601 string. Useful names are \"clickEvent\", \"selectDateTime\" (a drag over empty space — the natural “create” gesture), \"beforeUpdateEvent\" (a drag or resize of an existing event), and \"beforeDeleteEvent\". Defaults to c(\"clickEvent\", \"selectDateTime\"). Pass NULL to forward nothing.\nNamed on rather than events because for a calendar the rendered data are events too; this argument is about which browser gestures reach Shiny. When mode is supplied and on is not, the mode chooses the listeners.\n\n\n...\nAdditional named elements merged into the calendar config. Later arguments override matching keys from options/.opts.\n\n\n.opts\nA named list of additional config entries, useful for programmatic inclusion. Elements in ... override matching keys in .opts.\n\n\nenv\nThe environment in which to evaluate expr.\n\n\nquoted\nLogical. Is expr already quoted? If not, it will be quoted.\n\n\noutputArgs\nA list of arguments passed to calendarOutput() when the render function is used in an interactive R Markdown document.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "renderCalendar()"
+    ]
+  },
+  {
+    "objectID": "reference/renderCalendar.html#details",
+    "href": "reference/renderCalendar.html#details",
+    "title": "renderCalendar()",
+    "section": "Details",
+    "text": "Details\nThe calendar’s visible range is reported to Shiny as ⁠input$&lt;outputId&gt;_range⁠ — a list of start, end and view — after the first render and after every view change or navigation. Use it to load only the events currently on screen.\nTOAST UI Calendar’s beforeUpdateEvent and beforeDeleteEvent are proposals: the browser reports the gesture but does not apply it. toasteR leaves it that way on purpose, so the R data.frame stays the single source of truth. Handle the input, update your data, then push the change back with calendarUpdateEvent() or calendarDeleteEvent().\nJavaScript callbacks (such as a template function) must be wrapped using js(). Event data is never evaluated as JavaScript.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "renderCalendar()"
+    ]
+  },
+  {
+    "objectID": "reference/renderCalendar.html#value",
+    "href": "reference/renderCalendar.html#value",
+    "title": "renderCalendar()",
+    "section": "Value",
+    "text": "Value\nA Shiny render function, suitable for assigning to an output slot.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "renderCalendar()"
+    ]
+  },
+  {
+    "objectID": "reference/renderCalendar.html#see-also",
+    "href": "reference/renderCalendar.html#see-also",
+    "title": "renderCalendar()",
+    "section": "See Also",
+    "text": "See Also\ncalendarOutput(), Calendar(), calendarAddEvent(), calendarSetView()",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "renderCalendar()"
+    ]
+  },
+  {
+    "objectID": "reference/renderCalendar.html#examples",
+    "href": "reference/renderCalendar.html#examples",
+    "title": "renderCalendar()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nlibrary(shiny)\nlibrary(toasteR)\n\nevents &lt;- data.frame(\n  id    = \"1\",\n  title = \"Kickoff\",\n  start = as.POSIXct(\"2026-08-05 09:00:00\"),\n  end   = as.POSIXct(\"2026-08-05 10:00:00\")\n)\n\nui &lt;- fluidPage(calendarOutput(\"cal\"), verbatimTextOutput(\"evt\"))\n\nserver &lt;- function(input, output, session) {\n  output$cal &lt;- renderCalendar(events, view = \"week\")\n  output$evt &lt;- renderPrint(str(input$cal))\n}\n\nshinyApp(ui, server)\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "renderCalendar()"
+    ]
+  },
+  {
+    "objectID": "reference/index.html",
+    "href": "reference/index.html",
+    "title": "Function reference",
+    "section": "",
+    "text": "Put a grid on the page and describe what it holds.\n\n\n\ngridOutput()\nCreate a TOAST UI Grid output container\n\n\nrenderGrid()\nRender a TOAST UI Grid in Shiny\n\n\nColumn()\nDefine a TOAST UI Grid Column\n\n\ngridMode()\nDescribe what a grid’s users are allowed to do\n\n\njs()\nMark a string as raw JavaScript for TOAST UI Grid\n\n\ngrid_source()\nTOAST UI Grid HTML dependencies",
+    "crumbs": [
+      "Reference",
+      "Overview"
+    ]
+  },
+  {
+    "objectID": "reference/index.html#grid",
+    "href": "reference/index.html#grid",
+    "title": "Function reference",
+    "section": "",
+    "text": "Put a grid on the page and describe what it holds.\n\n\n\ngridOutput()\nCreate a TOAST UI Grid output container\n\n\nrenderGrid()\nRender a TOAST UI Grid in Shiny\n\n\nColumn()\nDefine a TOAST UI Grid Column\n\n\ngridMode()\nDescribe what a grid’s users are allowed to do\n\n\njs()\nMark a string as raw JavaScript for TOAST UI Grid\n\n\ngrid_source()\nTOAST UI Grid HTML dependencies",
+    "crumbs": [
+      "Reference",
+      "Overview"
+    ]
+  },
+  {
+    "objectID": "reference/index.html#grid-proxies",
+    "href": "reference/index.html#grid-proxies",
+    "title": "Function reference",
+    "section": "Grid proxies",
+    "text": "Grid proxies\nChange a live grid from the server, without re-rendering it.\n\n\n\ngridAddRow()\nAdd row(s) to a TOAST UI Grid\n\n\ngridRemoveRow()\nRemove row(s) from a TOAST UI Grid\n\n\ngridSetValue()\nSet a single cell value in a TOAST UI Grid\n\n\ngridResetData()\nReplace all data in a TOAST UI Grid\n\n\ngridGetData()\nRequest the current data from a TOAST UI Grid",
+    "crumbs": [
+      "Reference",
+      "Overview"
+    ]
+  },
+  {
+    "objectID": "reference/index.html#calendar",
+    "href": "reference/index.html#calendar",
+    "title": "Function reference",
+    "section": "Calendar",
+    "text": "Calendar\nPut a calendar on the page and describe what it holds.\n\n\n\ncalendarOutput()\nCreate a TOAST UI Calendar output container\n\n\nrenderCalendar()\nRender a TOAST UI Calendar in Shiny\n\n\nCalendar()\nDefine a calendar group\n\n\ncalendarMode()\nDescribe what a calendar’s users are allowed to do\n\n\ncalendar_source()\nTOAST UI Calendar HTML dependencies",
+    "crumbs": [
+      "Reference",
+      "Overview"
+    ]
+  },
+  {
+    "objectID": "reference/index.html#calendar-proxies",
+    "href": "reference/index.html#calendar-proxies",
+    "title": "Function reference",
+    "section": "Calendar proxies",
+    "text": "Calendar proxies\nChange a live calendar from the server.\n\n\n\ncalendarAddEvent()\nAdd event(s) to a TOAST UI Calendar\n\n\ncalendarUpdateEvent()\nUpdate one event in a TOAST UI Calendar\n\n\ncalendarDeleteEvent()\nDelete one event from a TOAST UI Calendar\n\n\ncalendarSetEvents()\nReplace every event in a TOAST UI Calendar\n\n\ncalendarSetView()\nSwitch a TOAST UI Calendar between month, week and day views\n\n\ncalendarNavigate()\nMove a TOAST UI Calendar forward, back, or to today\n\n\ncalendarSetDate()\nJump a TOAST UI Calendar to a date",
+    "crumbs": [
+      "Reference",
+      "Overview"
+    ]
+  },
+  {
+    "objectID": "reference/index.html#event-forms",
+    "href": "reference/index.html#event-forms",
+    "title": "Function reference",
+    "section": "Event forms",
+    "text": "Event forms\nTurn calendar gestures into Shiny modals.\n\n\n\ncalendarForm()\nOpen create and edit modals for a calendar’s gestures\n\n\ncalendarFields()\nThe default set of calendar form fields\n\n\ncalendarField()\nDefine one input in a calendar event form\n\n\ncalendarDateTimeField()\nDefine a date and time field\n\n\ncalendarTimezoneField()\nDefine a timezone field\n\n\ncalendarDateTimeInput()\nA date and time input for a calendar event form",
+    "crumbs": [
+      "Reference",
+      "Overview"
+    ]
+  },
+  {
+    "objectID": "reference/index.html#package",
+    "href": "reference/index.html#package",
+    "title": "Function reference",
+    "section": "Package",
+    "text": "Package\n\n\n\ntoasteR\ntoasteR: TOAST UI Grid Integration for Shiny Applications",
+    "crumbs": [
+      "Reference",
+      "Overview"
+    ]
+  },
+  {
+    "objectID": "reference/gridSetValue.html",
+    "href": "reference/gridSetValue.html",
+    "title": "gridSetValue()",
+    "section": "",
+    "text": "Sets the value of one cell, identified by its rowKey and column name. Useful for correcting or reverting a value after validating an edit. Calls TOAST UI Grid’s setValue().\nThis one needs no synthetic event: TOAST UI Grid fires its own afterChange for a programmatic setValue, with its origin field set to \"cell\". Guard on that if a validating observer would otherwise react to its own correction and loop.",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridSetValue()"
+    ]
+  },
+  {
+    "objectID": "reference/gridSetValue.html#description",
+    "href": "reference/gridSetValue.html#description",
+    "title": "gridSetValue()",
+    "section": "",
+    "text": "Sets the value of one cell, identified by its rowKey and column name. Useful for correcting or reverting a value after validating an edit. Calls TOAST UI Grid’s setValue().\nThis one needs no synthetic event: TOAST UI Grid fires its own afterChange for a programmatic setValue, with its origin field set to \"cell\". Guard on that if a validating observer would otherwise react to its own correction and loop.",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridSetValue()"
+    ]
+  },
+  {
+    "objectID": "reference/gridSetValue.html#usage",
+    "href": "reference/gridSetValue.html#usage",
+    "title": "gridSetValue()",
+    "section": "Usage",
+    "text": "Usage\ngridSetValue(\n  outputId,\n  rowKey,\n  columnName,\n  value,\n  session = shiny::getDefaultReactiveDomain()\n)",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridSetValue()"
+    ]
+  },
+  {
+    "objectID": "reference/gridSetValue.html#arguments",
+    "href": "reference/gridSetValue.html#arguments",
+    "title": "gridSetValue()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\noutputId\nThe output ID of the grid (string).\n\n\nrowKey\nThe TOAST UI Grid rowKey of the target cell (typically obtained from a forwarded event, e.g. ⁠input$&lt;id&gt;$rowKey⁠).\n\n\ncolumnName\nThe column name of the target cell.\n\n\nvalue\nThe new value.\n\n\nsession\nThe Shiny session. Defaults to shiny::getDefaultReactiveDomain().",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridSetValue()"
+    ]
+  },
+  {
+    "objectID": "reference/gridSetValue.html#value",
+    "href": "reference/gridSetValue.html#value",
+    "title": "gridSetValue()",
+    "section": "Value",
+    "text": "Value\nInvisibly NULL, called for its side effect.",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridSetValue()"
+    ]
+  },
+  {
+    "objectID": "reference/gridSetValue.html#examples",
+    "href": "reference/gridSetValue.html#examples",
+    "title": "gridSetValue()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nobserveEvent(input$grid, {\n  ev &lt;- input$grid\n  if (ev$action == \"editingFinish\" && ev$value &lt; 0) {\n    gridSetValue(\"grid\", ev$rowKey, ev$columnName, 0)  # clamp negatives\n  }\n})\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridSetValue()"
+    ]
+  },
+  {
+    "objectID": "reference/gridRemoveRow.html",
+    "href": "reference/gridRemoveRow.html",
+    "title": "gridRemoveRow()",
+    "section": "",
+    "text": "Removes one or more rows by their TOAST UI Grid rowKey. Calls TOAST UI Grid’s removeRow().\nEach removal comes back as a removeRow event on ⁠input$&lt;outputId&gt;⁠, with the row’s data as it was immediately before it went — captured first, because afterwards there is nothing left to read and the server may never have held a copy. A rowKey matching no row removes nothing and reports nothing.",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridRemoveRow()"
+    ]
+  },
+  {
+    "objectID": "reference/gridRemoveRow.html#description",
+    "href": "reference/gridRemoveRow.html#description",
+    "title": "gridRemoveRow()",
+    "section": "",
+    "text": "Removes one or more rows by their TOAST UI Grid rowKey. Calls TOAST UI Grid’s removeRow().\nEach removal comes back as a removeRow event on ⁠input$&lt;outputId&gt;⁠, with the row’s data as it was immediately before it went — captured first, because afterwards there is nothing left to read and the server may never have held a copy. A rowKey matching no row removes nothing and reports nothing.",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridRemoveRow()"
+    ]
+  },
+  {
+    "objectID": "reference/gridRemoveRow.html#usage",
+    "href": "reference/gridRemoveRow.html#usage",
+    "title": "gridRemoveRow()",
+    "section": "Usage",
+    "text": "Usage\ngridRemoveRow(outputId, rowKey, session = shiny::getDefaultReactiveDomain())",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridRemoveRow()"
+    ]
+  },
+  {
+    "objectID": "reference/gridRemoveRow.html#arguments",
+    "href": "reference/gridRemoveRow.html#arguments",
+    "title": "gridRemoveRow()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\noutputId\nThe output ID of the grid (string).\n\n\nrowKey\nA rowKey, or a vector of rowKeys, identifying the row(s) to remove. See the rowKey note in the package docs: these are TOAST UI Grid’s own keys (typically obtained from a forwarded event), not positional indices.\n\n\nsession\nThe Shiny session. Defaults to shiny::getDefaultReactiveDomain().",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridRemoveRow()"
+    ]
+  },
+  {
+    "objectID": "reference/gridRemoveRow.html#value",
+    "href": "reference/gridRemoveRow.html#value",
+    "title": "gridRemoveRow()",
+    "section": "Value",
+    "text": "Value\nInvisibly NULL, called for its side effect.",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridRemoveRow()"
+    ]
+  },
+  {
+    "objectID": "reference/gridRemoveRow.html#see-also",
+    "href": "reference/gridRemoveRow.html#see-also",
+    "title": "gridRemoveRow()",
+    "section": "See Also",
+    "text": "See Also\ngridAddRow()",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridRemoveRow()"
+    ]
+  },
+  {
+    "objectID": "reference/gridRemoveRow.html#examples",
+    "href": "reference/gridRemoveRow.html#examples",
+    "title": "gridRemoveRow()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nobserveEvent(input$delete, {\n  gridRemoveRow(\"grid\", input$grid$rowKey)\n})\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridRemoveRow()"
+    ]
+  },
+  {
+    "objectID": "reference/gridMode.html",
+    "href": "reference/gridMode.html",
+    "title": "gridMode()",
+    "section": "",
+    "text": "Bundles a set of row actions — insert a row, delete a row, edit a cell — into the browser affordances that offer them and the Shiny events that report them. Pass the result to renderGrid()’s mode argument.\nModes exist because an affordance and its event are two halves of one feature. TOAST UI Grid fires nothing at all when a row is added or removed, so \"addRow\" and \"removeRow\" are events toasteR synthesizes as it performs the change. Turn on a delete item without forwarding removeRow and the row vanishes from the browser while the server keeps serving the old data. A mode keeps the pair together.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridMode()"
+    ]
+  },
+  {
+    "objectID": "reference/gridMode.html#description",
+    "href": "reference/gridMode.html#description",
+    "title": "gridMode()",
+    "section": "",
+    "text": "Bundles a set of row actions — insert a row, delete a row, edit a cell — into the browser affordances that offer them and the Shiny events that report them. Pass the result to renderGrid()’s mode argument.\nModes exist because an affordance and its event are two halves of one feature. TOAST UI Grid fires nothing at all when a row is added or removed, so \"addRow\" and \"removeRow\" are events toasteR synthesizes as it performs the change. Turn on a delete item without forwarding removeRow and the row vanishes from the browser while the server keeps serving the old data. A mode keeps the pair together.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridMode()"
+    ]
+  },
+  {
+    "objectID": "reference/gridMode.html#usage",
+    "href": "reference/gridMode.html#usage",
+    "title": "gridMode()",
+    "section": "Usage",
+    "text": "Usage\ngridMode(\n  preset = c(\"crud\", \"edit\", \"readonly\"),\n  create = NULL,\n  edit = NULL,\n  delete = NULL,\n  menu = TRUE,\n  labels = NULL,\n  options = list()\n)",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridMode()"
+    ]
+  },
+  {
+    "objectID": "reference/gridMode.html#arguments",
+    "href": "reference/gridMode.html#arguments",
+    "title": "gridMode()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\npreset\nOne of:\n\n\"crud\" (the default) — rows can be inserted and deleted from the grid, cells can be edited, and every change is reported to Shiny.\n\"edit\" — cells can be edited, but the set of rows is the server’s to change. Row events still arrive from gridAddRow() and gridRemoveRow().\n\"readonly\" — a display grid; nothing is forwarded.\n\n\n\ncreate, edit, delete\nLogical overrides for the individual actions, applied on top of preset. NULL (the default) keeps the preset’s value. create is inserting a blank row, delete is removing one, and edit covers cell edits including clipboard paste.\n\n\nmenu\nLogical. Whether to offer create and delete as a right-click row menu, built with TOAST UI Grid’s contextMenu. Defaults to TRUE. Set FALSE to keep the events but drive the changes yourself — from your own buttons via gridAddRow() / gridRemoveRow(), or from a contextMenu of your own.\n\n\nlabels\nA named character vector overriding the row-menu labels. Names are \"above\", \"below\", \"append\" (used when the click landed on no row, e.g. an empty grid) and \"delete\", plus \"copy\", \"copyColumns\", \"copyRows\", \"export\", \"txtExport\", \"csvExport\" and \"excelExport\" for TOAST UI Grid’s own items (see Details). Anything omitted keeps its default.\n\n\noptions\nA named list of additional TOAST UI Grid options merged into the mode. Values here override the ones the mode derives — including contextMenu, which replaces the row menu outright.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridMode()"
+    ]
+  },
+  {
+    "objectID": "reference/gridMode.html#details",
+    "href": "reference/gridMode.html#details",
+    "title": "gridMode()",
+    "section": "Details",
+    "text": "Details\nThe events a mode forwards, and the fields they carry beyond action:\n\naddRow\n\nA row was added. rowKey, index, row (the new row), origin. The rowKey is assigned in the browser, so this is the only way the server can learn how to address a row it just created.\n\nremoveRow\n\nA row was removed. rowKey, index, row (the row as it was, captured before the removal), origin.\n\nresetData\n\nThe whole dataset was replaced. rowCount, origin.\n\neditingFinish\n\nA cell edit ended. rowKey, columnName, value.\n\nafterChange\n\nOne or more cells changed, including by paste. changes, and TOAST UI Grid’s own origin (\"cell\", \"paste\" or \"delete\") — a different field from the one described below.\n\n\nOn the three row events, origin is \"user\" when the change came from the browser and \"server\" when a proxy call caused it. Both are reported, so the server sees the full picture; guard on origin if an observer would otherwise answer its own proxy call and loop.\nThe row menu is TOAST UI Grid’s contextMenu, and supplying one replaces the grid’s default menu outright — there is no way to ask for its Copy and Export items back, because the function that builds them is private. toasteR therefore rebuilds them beneath the row actions, so turning on a row menu does not quietly cost users those items. The one visible consequence is that their labels no longer follow Grid.setLanguage(); override them through labels if the app is not in English.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridMode()"
+    ]
+  },
+  {
+    "objectID": "reference/gridMode.html#value",
+    "href": "reference/gridMode.html#value",
+    "title": "gridMode()",
+    "section": "Value",
+    "text": "Value\nA list of class \"toasteR_grid_mode\" with three elements: actions (the row actions, as the JavaScript binding consumes them), on (the character vector of events to forward to Shiny), and options (TOAST UI Grid constructor options).",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridMode()"
+    ]
+  },
+  {
+    "objectID": "reference/gridMode.html#see-also",
+    "href": "reference/gridMode.html#see-also",
+    "title": "gridMode()",
+    "section": "See Also",
+    "text": "See Also\nrenderGrid(), gridAddRow(), gridRemoveRow()",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridMode()"
+    ]
+  },
+  {
+    "objectID": "reference/gridMode.html#examples",
+    "href": "reference/gridMode.html#examples",
+    "title": "gridMode()",
+    "section": "Examples",
+    "text": "Examples\ngridMode(\"crud\")\ngridMode(\"readonly\")\n\n# Rows may be added but never deleted.\ngridMode(\"crud\", delete = FALSE)\n\n# Keep the events, drop the right-click menu: the app's own buttons call\n# gridAddRow() / gridRemoveRow() instead.\ngridMode(\"crud\", menu = FALSE)\n\ngridMode(\"crud\", labels = c(delete = \"Remove this person\"))",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridMode()"
+    ]
+  },
+  {
+    "objectID": "reference/gridAddRow.html",
+    "href": "reference/gridAddRow.html",
+    "title": "gridAddRow()",
+    "section": "",
+    "text": "Appends one or more rows to an existing grid without re-rendering the widget or modifying the underlying R data. Calls TOAST UI Grid’s appendRow() (or prependRow() when at = 0).\nEach added row comes back as an addRow event on ⁠input$&lt;outputId&gt;⁠, carrying the rowKey the browser assigned. That is the only way to learn it: rowKeys are generated in the grid, so without the event a row you just created is one you cannot address.",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridAddRow()"
+    ]
+  },
+  {
+    "objectID": "reference/gridAddRow.html#description",
+    "href": "reference/gridAddRow.html#description",
+    "title": "gridAddRow()",
+    "section": "",
+    "text": "Appends one or more rows to an existing grid without re-rendering the widget or modifying the underlying R data. Calls TOAST UI Grid’s appendRow() (or prependRow() when at = 0).\nEach added row comes back as an addRow event on ⁠input$&lt;outputId&gt;⁠, carrying the rowKey the browser assigned. That is the only way to learn it: rowKeys are generated in the grid, so without the event a row you just created is one you cannot address.",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridAddRow()"
+    ]
+  },
+  {
+    "objectID": "reference/gridAddRow.html#usage",
+    "href": "reference/gridAddRow.html#usage",
+    "title": "gridAddRow()",
+    "section": "Usage",
+    "text": "Usage\ngridAddRow(\n  outputId,\n  data,\n  at = NULL,\n  session = shiny::getDefaultReactiveDomain()\n)",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridAddRow()"
+    ]
+  },
+  {
+    "objectID": "reference/gridAddRow.html#arguments",
+    "href": "reference/gridAddRow.html#arguments",
+    "title": "gridAddRow()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\noutputId\nThe output ID of the grid (string).\n\n\ndata\nA data.frame (single- or multi-row) or a named list representing the row(s) to add.\n\n\nat\nOptional 0-based position to insert at. NULL (default) appends to the end.\n\n\nsession\nThe Shiny session. Defaults to shiny::getDefaultReactiveDomain().",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridAddRow()"
+    ]
+  },
+  {
+    "objectID": "reference/gridAddRow.html#value",
+    "href": "reference/gridAddRow.html#value",
+    "title": "gridAddRow()",
+    "section": "Value",
+    "text": "Value\nInvisibly NULL, called for its side effect.",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridAddRow()"
+    ]
+  },
+  {
+    "objectID": "reference/gridAddRow.html#see-also",
+    "href": "reference/gridAddRow.html#see-also",
+    "title": "gridAddRow()",
+    "section": "See Also",
+    "text": "See Also\ngridRemoveRow(), gridResetData()",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridAddRow()"
+    ]
+  },
+  {
+    "objectID": "reference/gridAddRow.html#examples",
+    "href": "reference/gridAddRow.html#examples",
+    "title": "gridAddRow()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nobserveEvent(input$add, {\n  gridAddRow(\"grid\", data.frame(name = \"New\", score = 0))\n})\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridAddRow()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarUpdateEvent.html",
+    "href": "reference/calendarUpdateEvent.html",
+    "title": "calendarUpdateEvent()",
+    "section": "",
+    "text": "Applies a partial change to a single event, identified by its id and calendarId. Calls TOAST UI Calendar’s updateEvent().\nThis is how you accept a drag or a resize: the browser reports the gesture as a beforeUpdateEvent input but does not apply it, leaving your R data the single source of truth. Update your data.frame, then call this to confirm the move on screen.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarUpdateEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarUpdateEvent.html#description",
+    "href": "reference/calendarUpdateEvent.html#description",
+    "title": "calendarUpdateEvent()",
+    "section": "",
+    "text": "Applies a partial change to a single event, identified by its id and calendarId. Calls TOAST UI Calendar’s updateEvent().\nThis is how you accept a drag or a resize: the browser reports the gesture as a beforeUpdateEvent input but does not apply it, leaving your R data the single source of truth. Update your data.frame, then call this to confirm the move on screen.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarUpdateEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarUpdateEvent.html#usage",
+    "href": "reference/calendarUpdateEvent.html#usage",
+    "title": "calendarUpdateEvent()",
+    "section": "Usage",
+    "text": "Usage\ncalendarUpdateEvent(\n  outputId,\n  eventId,\n  calendarId = default_calendar_id,\n  changes = list(),\n  session = shiny::getDefaultReactiveDomain()\n)",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarUpdateEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarUpdateEvent.html#arguments",
+    "href": "reference/calendarUpdateEvent.html#arguments",
+    "title": "calendarUpdateEvent()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\noutputId\nThe output ID of the calendar (string).\n\n\neventId\nThe id of the event to change.\n\n\ncalendarId\nThe calendarId of the event. Defaults to the ID renderCalendar() assigns when your data does not supply one.\n\n\nchanges\nA named list of event fields to change (e.g. list(start = ..., end = ...)). Date/POSIXct values are converted to ISO 8601.\n\n\nsession\nThe Shiny session. Defaults to shiny::getDefaultReactiveDomain().",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarUpdateEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarUpdateEvent.html#value",
+    "href": "reference/calendarUpdateEvent.html#value",
+    "title": "calendarUpdateEvent()",
+    "section": "Value",
+    "text": "Value\nInvisibly NULL, called for its side effect.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarUpdateEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarUpdateEvent.html#see-also",
+    "href": "reference/calendarUpdateEvent.html#see-also",
+    "title": "calendarUpdateEvent()",
+    "section": "See Also",
+    "text": "See Also\ncalendarAddEvent(), calendarDeleteEvent()",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarUpdateEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarUpdateEvent.html#examples",
+    "href": "reference/calendarUpdateEvent.html#examples",
+    "title": "calendarUpdateEvent()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nobserveEvent(input$cal, {\n  ev &lt;- input$cal\n  if (identical(ev$action, \"beforeUpdateEvent\")) {\n    calendarUpdateEvent(\"cal\", ev$event$id, ev$event$calendarId, ev$changes)\n  }\n})\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarUpdateEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetView.html",
+    "href": "reference/calendarSetView.html",
+    "title": "calendarSetView()",
+    "section": "",
+    "text": "Calls TOAST UI Calendar’s changeView(). The new visible range is reported back as ⁠input$&lt;outputId&gt;_range⁠.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetView()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetView.html#description",
+    "href": "reference/calendarSetView.html#description",
+    "title": "calendarSetView()",
+    "section": "",
+    "text": "Calls TOAST UI Calendar’s changeView(). The new visible range is reported back as ⁠input$&lt;outputId&gt;_range⁠.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetView()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetView.html#usage",
+    "href": "reference/calendarSetView.html#usage",
+    "title": "calendarSetView()",
+    "section": "Usage",
+    "text": "Usage\ncalendarSetView(outputId, view, session = shiny::getDefaultReactiveDomain())",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetView()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetView.html#arguments",
+    "href": "reference/calendarSetView.html#arguments",
+    "title": "calendarSetView()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\noutputId\nThe output ID of the calendar (string).\n\n\nview\nOne of \"month\", \"week\", or \"day\".\n\n\nsession\nThe Shiny session. Defaults to shiny::getDefaultReactiveDomain().",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetView()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetView.html#value",
+    "href": "reference/calendarSetView.html#value",
+    "title": "calendarSetView()",
+    "section": "Value",
+    "text": "Value\nInvisibly NULL, called for its side effect.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetView()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetView.html#see-also",
+    "href": "reference/calendarSetView.html#see-also",
+    "title": "calendarSetView()",
+    "section": "See Also",
+    "text": "See Also\ncalendarNavigate(), calendarSetDate()",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetView()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetView.html#examples",
+    "href": "reference/calendarSetView.html#examples",
+    "title": "calendarSetView()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nobserveEvent(input$view, calendarSetView(\"cal\", input$view))\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetView()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetDate.html",
+    "href": "reference/calendarSetDate.html",
+    "title": "calendarSetDate()",
+    "section": "",
+    "text": "Moves the calendar so the given date is in view, keeping the current view type. Calls TOAST UI Calendar’s setDate(). The new visible range is reported back as ⁠input$&lt;outputId&gt;_range⁠.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetDate()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetDate.html#description",
+    "href": "reference/calendarSetDate.html#description",
+    "title": "calendarSetDate()",
+    "section": "",
+    "text": "Moves the calendar so the given date is in view, keeping the current view type. Calls TOAST UI Calendar’s setDate(). The new visible range is reported back as ⁠input$&lt;outputId&gt;_range⁠.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetDate()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetDate.html#usage",
+    "href": "reference/calendarSetDate.html#usage",
+    "title": "calendarSetDate()",
+    "section": "Usage",
+    "text": "Usage\ncalendarSetDate(outputId, date, session = shiny::getDefaultReactiveDomain())",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetDate()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetDate.html#arguments",
+    "href": "reference/calendarSetDate.html#arguments",
+    "title": "calendarSetDate()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\noutputId\nThe output ID of the calendar (string).\n\n\ndate\nA Date, a POSIXct, or an ISO 8601 string.\n\n\nsession\nThe Shiny session. Defaults to shiny::getDefaultReactiveDomain().",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetDate()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetDate.html#value",
+    "href": "reference/calendarSetDate.html#value",
+    "title": "calendarSetDate()",
+    "section": "Value",
+    "text": "Value\nInvisibly NULL, called for its side effect.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetDate()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetDate.html#see-also",
+    "href": "reference/calendarSetDate.html#see-also",
+    "title": "calendarSetDate()",
+    "section": "See Also",
+    "text": "See Also\ncalendarNavigate()",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetDate()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetDate.html#examples",
+    "href": "reference/calendarSetDate.html#examples",
+    "title": "calendarSetDate()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nobserveEvent(input$jump, calendarSetDate(\"cal\", input$date))\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetDate()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarNavigate.html",
+    "href": "reference/calendarNavigate.html",
+    "title": "calendarNavigate()",
+    "section": "",
+    "text": "Steps the calendar by one unit of the current view — a month in month view, a week in week view, a day in day view. Calls TOAST UI Calendar’s next(), prev() or today(). The new visible range is reported back as ⁠input$&lt;outputId&gt;_range⁠.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarNavigate()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarNavigate.html#description",
+    "href": "reference/calendarNavigate.html#description",
+    "title": "calendarNavigate()",
+    "section": "",
+    "text": "Steps the calendar by one unit of the current view — a month in month view, a week in week view, a day in day view. Calls TOAST UI Calendar’s next(), prev() or today(). The new visible range is reported back as ⁠input$&lt;outputId&gt;_range⁠.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarNavigate()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarNavigate.html#usage",
+    "href": "reference/calendarNavigate.html#usage",
+    "title": "calendarNavigate()",
+    "section": "Usage",
+    "text": "Usage\ncalendarNavigate(\n  outputId,\n  to = c(\"next\", \"prev\", \"today\"),\n  session = shiny::getDefaultReactiveDomain()\n)",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarNavigate()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarNavigate.html#arguments",
+    "href": "reference/calendarNavigate.html#arguments",
+    "title": "calendarNavigate()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\noutputId\nThe output ID of the calendar (string).\n\n\nto\nOne of \"next\", \"prev\", or \"today\".\n\n\nsession\nThe Shiny session. Defaults to shiny::getDefaultReactiveDomain().",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarNavigate()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarNavigate.html#value",
+    "href": "reference/calendarNavigate.html#value",
+    "title": "calendarNavigate()",
+    "section": "Value",
+    "text": "Value\nInvisibly NULL, called for its side effect.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarNavigate()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarNavigate.html#see-also",
+    "href": "reference/calendarNavigate.html#see-also",
+    "title": "calendarNavigate()",
+    "section": "See Also",
+    "text": "See Also\ncalendarSetDate(), calendarSetView()",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarNavigate()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarNavigate.html#examples",
+    "href": "reference/calendarNavigate.html#examples",
+    "title": "calendarNavigate()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nobserveEvent(input$prev, calendarNavigate(\"cal\", \"prev\"))\nobserveEvent(input$today, calendarNavigate(\"cal\", \"today\"))\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarNavigate()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarForm.html",
+    "href": "reference/calendarForm.html",
+    "title": "calendarForm()",
+    "section": "",
+    "text": "Wires a calendarMode()-enabled calendar to Shiny modal dialogs:\n\ndragging over empty space opens a create form, prefilled with the range that was dragged;\nclicking an event opens the same form filled in for editing, with a Delete button alongside Save;\ndragging or resizing an existing event is applied directly — the gesture is the edit, so interrupting it with a dialog would only be in the way.\n\nCall it once, from your server function, next to the renderCalendar() it belongs to. It needs nothing in your UI: the modal is built and shown from the server.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarForm()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarForm.html#description",
+    "href": "reference/calendarForm.html#description",
+    "title": "calendarForm()",
+    "section": "",
+    "text": "Wires a calendarMode()-enabled calendar to Shiny modal dialogs:\n\ndragging over empty space opens a create form, prefilled with the range that was dragged;\nclicking an event opens the same form filled in for editing, with a Delete button alongside Save;\ndragging or resizing an existing event is applied directly — the gesture is the edit, so interrupting it with a dialog would only be in the way.\n\nCall it once, from your server function, next to the renderCalendar() it belongs to. It needs nothing in your UI: the modal is built and shown from the server.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarForm()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarForm.html#usage",
+    "href": "reference/calendarForm.html#usage",
+    "title": "calendarForm()",
+    "section": "Usage",
+    "text": "Usage\ncalendarForm(\n  outputId,\n  fields = calendarFields(),\n  tz = default_tz(),\n  titles = c(create = \"New event\", update = \"Edit event\"),\n  labels = c(save = \"Save\", delete = \"Delete\", cancel = \"Cancel\"),\n  on_create = NULL,\n  on_update = NULL,\n  on_delete = NULL,\n  on_move = NULL,\n  session = shiny::getDefaultReactiveDomain()\n)",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarForm()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarForm.html#arguments",
+    "href": "reference/calendarForm.html#arguments",
+    "title": "calendarForm()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\noutputId\nThe output ID of the calendar, matching calendarOutput().\n\n\nfields\nThe inputs the form shows, built with calendarField() and friends. Defaults to calendarFields() — title, start, end, an all-day switch, a timezone picker and a description. Extend rather than replace: c(calendarFields(), calendarField(\"location\")).\n\n\ntz\nThe IANA timezone the form’s times are shown and read in. Defaults to the server’s own zone; match it to renderCalendar()’s tz so the modal and the grid agree about what 09:00 means. A timezone field in fields overrides this per event.\n\n\ntitles\nNamed character vector of dialog titles, with entries create and update.\n\n\nlabels\nNamed character vector of button labels, with entries save, delete and cancel.\n\n\non_create\nCalled as on_create(values) when a create form is saved. values is a named list, one entry per field, with times as POSIXct in the form’s zone.\n\n\non_update\nCalled as on_update(values, event) when an edit form is saved. event is the clicked event as the browser reported it, carrying the id and calendarId you need to address it.\n\n\non_delete\nCalled as on_delete(event) when Delete is pressed.\n\n\non_move\nCalled as on_move(changes, event) when an event is dragged or resized, with changes holding only the fields that moved. Return FALSE to reject the move and snap the event back; any other value accepts it and the change is applied on screen with calendarUpdateEvent(). Defaults to NULL, which accepts every move — set it if a move needs to be persisted or validated.\n\n\nsession\nThe Shiny session. Defaults to shiny::getDefaultReactiveDomain().",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarForm()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarForm.html#details",
+    "href": "reference/calendarForm.html#details",
+    "title": "calendarForm()",
+    "section": "Details",
+    "text": "Details\nNothing here writes to your data. Each handler is told what the user asked for; updating the data.frame and pushing the result back with calendarAddEvent(), calendarUpdateEvent(), calendarDeleteEvent() or calendarSetEvents() stays with you. A handler left as NULL means the gesture is collected and then dropped, which is useful while building a form but is not what you want in a finished app.\nSaving is blocked while a required field is empty; the missing fields are named in a notification and the form stays open.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarForm()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarForm.html#value",
+    "href": "reference/calendarForm.html#value",
+    "title": "calendarForm()",
+    "section": "Value",
+    "text": "Value\nInvisibly NULL, called for its side effect.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarForm()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarForm.html#see-also",
+    "href": "reference/calendarForm.html#see-also",
+    "title": "calendarForm()",
+    "section": "See Also",
+    "text": "See Also\ncalendarMode(), calendarField(), calendarFields(), renderCalendar()",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarForm()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarForm.html#examples",
+    "href": "reference/calendarForm.html#examples",
+    "title": "calendarForm()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nlibrary(shiny)\nlibrary(toasteR)\n\nui &lt;- fluidPage(calendarOutput(\"cal\"))\n\nserver &lt;- function(input, output, session) {\n  events &lt;- reactiveVal(data.frame(\n    id = character(), title = character(),\n    start = as.POSIXct(character()), end = as.POSIXct(character())\n  ))\n\n  output$cal &lt;- renderCalendar(events(), view = \"week\", mode = calendarMode(\"crud\"))\n\n  calendarForm(\n    \"cal\",\n    fields = c(calendarFields(), calendarField(\"location\")),\n    on_create = function(values) {\n      row &lt;- data.frame(\n        id = as.character(nrow(events()) + 1), title = values$title,\n        start = values$start, end = values$end\n      )\n      events(rbind(events(), row))\n      calendarAddEvent(\"cal\", row)\n    },\n    on_delete = function(event) {\n      events(events()[events()$id != event$id, ])\n      calendarDeleteEvent(\"cal\", event$id, event$calendarId)\n    }\n  )\n}\n\nshinyApp(ui, server)\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarForm()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarField.html",
+    "href": "reference/calendarField.html",
+    "title": "calendarField()",
+    "section": "",
+    "text": "Describes a single field of the modal calendarForm() opens: which event field it edits, what input to draw for it, and whether it must be filled in. Combine several with c(), the same way Calendar() definitions combine.\nThe defaults are chosen so the common case is one argument: calendarField(\"location\") is a labelled text box bound to the event’s location field.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarField.html#description",
+    "href": "reference/calendarField.html#description",
+    "title": "calendarField()",
+    "section": "",
+    "text": "Describes a single field of the modal calendarForm() opens: which event field it edits, what input to draw for it, and whether it must be filled in. Combine several with c(), the same way Calendar() definitions combine.\nThe defaults are chosen so the common case is one argument: calendarField(\"location\") is a labelled text box bound to the event’s location field.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarField.html#usage",
+    "href": "reference/calendarField.html#usage",
+    "title": "calendarField()",
+    "section": "Usage",
+    "text": "Usage\ncalendarField(\n  name,\n  label = NULL,\n  ui = shiny::textInput,\n  ...,\n  value_arg = \"value\",\n  required = FALSE,\n  format = NULL,\n  parse = NULL\n)",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarField.html#arguments",
+    "href": "reference/calendarField.html#arguments",
+    "title": "calendarField()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\nname\nThe event field this input edits — one of TOAST UI Calendar’s own fields (title, body, location, …) or any name of your own. It is the name the value arrives under in your on_create/on_update handler.\n\n\nlabel\nThe label shown above the input. Defaults to a readable form of name.\n\n\nui\nThe Shiny input function to draw, called as ui(inputId, label, ...). Defaults to shiny::textInput(). Any input function with that leading signature works — shiny::textAreaInput(), shiny::selectInput(), shiny::numericInput(), shiny::checkboxInput(), or one of your own.\n\n\n...\nFurther arguments passed to ui, e.g. choices for a selectInput or rows for a textAreaInput. A value supplied here acts as the default for a new event; an existing event’s own value overrides it.\n\n\nvalue_arg\nThe name of the argument ui takes its current value in. Defaults to \"value\"; pass \"selected\" for shiny::selectInput() and shiny::radioButtons().\n\n\nrequired\nLogical. Whether saving is blocked while the field is empty. Defaults to FALSE. FALSE in a checkbox counts as filled in — only absence is missing.\n\n\nformat\nA function ⁠(value, tz)⁠ turning the event’s stored value into something ui can display. Defaults to showing it unchanged.\n\n\nparse\nA function ⁠(value, tz)⁠ turning what the user typed into the R value handed to your handler. Defaults to passing it through unchanged.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarField.html#value",
+    "href": "reference/calendarField.html#value",
+    "title": "calendarField()",
+    "section": "Value",
+    "text": "Value\nA one-element list wrapping the field definition, so several fields combined with c() form a proper list.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarField.html#see-also",
+    "href": "reference/calendarField.html#see-also",
+    "title": "calendarField()",
+    "section": "See Also",
+    "text": "See Also\ncalendarFields(), calendarDateTimeField(), calendarForm()",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarField.html#examples",
+    "href": "reference/calendarField.html#examples",
+    "title": "calendarField()",
+    "section": "Examples",
+    "text": "Examples\ncalendarField(\"location\")\ncalendarField(\"body\", \"Notes\", ui = shiny::textAreaInput, rows = 4)\ncalendarField(\"room\", \"Room\",\n  ui = shiny::selectInput,\n  choices = c(\"Blue\", \"Green\"), value_arg = \"selected\"\n)",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDateTimeInput.html",
+    "href": "reference/calendarDateTimeInput.html",
+    "title": "calendarDateTimeInput()",
+    "section": "",
+    "text": "A plain ⁠&lt;input type=\"datetime-local\"&gt;⁠ wired to Shiny. Unlike a shiny::dateInput() it carries a time, and unlike TOAST UI’s own date picker it needs no extra CDN assets.\nThe value is a wall clock and carries no timezone: the browser reports \"2026-08-05T09:00\" and nothing more. calendarForm() combines that with its tz (or with whatever the form’s timezone field is set to) to get the instant the user meant. That is deliberate — reading the zone off the viewer’s machine would make the same booking mean different things to different people.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarDateTimeInput()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDateTimeInput.html#description",
+    "href": "reference/calendarDateTimeInput.html#description",
+    "title": "calendarDateTimeInput()",
+    "section": "",
+    "text": "A plain ⁠&lt;input type=\"datetime-local\"&gt;⁠ wired to Shiny. Unlike a shiny::dateInput() it carries a time, and unlike TOAST UI’s own date picker it needs no extra CDN assets.\nThe value is a wall clock and carries no timezone: the browser reports \"2026-08-05T09:00\" and nothing more. calendarForm() combines that with its tz (or with whatever the form’s timezone field is set to) to get the instant the user meant. That is deliberate — reading the zone off the viewer’s machine would make the same booking mean different things to different people.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarDateTimeInput()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDateTimeInput.html#usage",
+    "href": "reference/calendarDateTimeInput.html#usage",
+    "title": "calendarDateTimeInput()",
+    "section": "Usage",
+    "text": "Usage\ncalendarDateTimeInput(inputId, label, value = NULL, width = NULL)",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarDateTimeInput()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDateTimeInput.html#arguments",
+    "href": "reference/calendarDateTimeInput.html#arguments",
+    "title": "calendarDateTimeInput()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\ninputId\nThe input slot.\n\n\nlabel\nThe label shown above the input.\n\n\nvalue\nInitial value as \"YYYY-MM-DDTHH:MM\". Use calendarDateTimeField() to have this filled in from an event for you.\n\n\nwidth\nCSS width of the input, e.g. \"200px\".",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarDateTimeInput()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDateTimeInput.html#value",
+    "href": "reference/calendarDateTimeInput.html#value",
+    "title": "calendarDateTimeInput()",
+    "section": "Value",
+    "text": "Value\nA Shiny UI element. ⁠input$&lt;inputId&gt;⁠ is the typed wall clock as a string, or NULL while the input is empty.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarDateTimeInput()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDateTimeInput.html#see-also",
+    "href": "reference/calendarDateTimeInput.html#see-also",
+    "title": "calendarDateTimeInput()",
+    "section": "See Also",
+    "text": "See Also\ncalendarDateTimeField(), calendarForm()",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarDateTimeInput()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDateTimeInput.html#examples",
+    "href": "reference/calendarDateTimeInput.html#examples",
+    "title": "calendarDateTimeInput()",
+    "section": "Examples",
+    "text": "Examples\ncalendarDateTimeInput(\"start\", \"Start\", \"2026-08-05T09:00\")",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarDateTimeInput()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarAddEvent.html",
+    "href": "reference/calendarAddEvent.html",
+    "title": "calendarAddEvent()",
+    "section": "",
+    "text": "Draws one or more events onto an existing calendar without re-rendering the widget or moving the current date. Calls TOAST UI Calendar’s createEvents().\nAdding an event here does not change your R data — update your own data.frame alongside the proxy call, so a later re-render agrees with what is on screen.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarAddEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarAddEvent.html#description",
+    "href": "reference/calendarAddEvent.html#description",
+    "title": "calendarAddEvent()",
+    "section": "",
+    "text": "Draws one or more events onto an existing calendar without re-rendering the widget or moving the current date. Calls TOAST UI Calendar’s createEvents().\nAdding an event here does not change your R data — update your own data.frame alongside the proxy call, so a later re-render agrees with what is on screen.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarAddEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarAddEvent.html#usage",
+    "href": "reference/calendarAddEvent.html#usage",
+    "title": "calendarAddEvent()",
+    "section": "Usage",
+    "text": "Usage\ncalendarAddEvent(outputId, events, session = shiny::getDefaultReactiveDomain())",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarAddEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarAddEvent.html#arguments",
+    "href": "reference/calendarAddEvent.html#arguments",
+    "title": "calendarAddEvent()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\noutputId\nThe output ID of the calendar (string).\n\n\nevents\nA data.frame of events (see renderCalendar() for the recognised columns) or a single event as a named list. Date/POSIXct values are converted to ISO 8601, and id/calendarId are filled in when absent.\n\n\nsession\nThe Shiny session. Defaults to shiny::getDefaultReactiveDomain().",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarAddEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarAddEvent.html#value",
+    "href": "reference/calendarAddEvent.html#value",
+    "title": "calendarAddEvent()",
+    "section": "Value",
+    "text": "Value\nInvisibly NULL, called for its side effect.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarAddEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarAddEvent.html#see-also",
+    "href": "reference/calendarAddEvent.html#see-also",
+    "title": "calendarAddEvent()",
+    "section": "See Also",
+    "text": "See Also\ncalendarSetEvents(), calendarDeleteEvent()",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarAddEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarAddEvent.html#examples",
+    "href": "reference/calendarAddEvent.html#examples",
+    "title": "calendarAddEvent()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nobserveEvent(input$cal, {\n  ev &lt;- input$cal\n  if (identical(ev$action, \"selectDateTime\")) {\n    calendarAddEvent(\"cal\", list(\n      title = \"New event\", start = ev$start, end = ev$end\n    ))\n  }\n})\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarAddEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/Calendar.html",
+    "href": "reference/Calendar.html",
+    "title": "Calendar()",
+    "section": "",
+    "text": "Constructs one entry for the calendars argument of renderCalendar(). A calendar group is the calendar-side equivalent of a category: it gives a set of events a shared name and colour, and it is half of the ⁠(id, calendarId)⁠ pair used to address an event.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "Calendar()"
+    ]
+  },
+  {
+    "objectID": "reference/Calendar.html#description",
+    "href": "reference/Calendar.html#description",
+    "title": "Calendar()",
+    "section": "",
+    "text": "Constructs one entry for the calendars argument of renderCalendar(). A calendar group is the calendar-side equivalent of a category: it gives a set of events a shared name and colour, and it is half of the ⁠(id, calendarId)⁠ pair used to address an event.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "Calendar()"
+    ]
+  },
+  {
+    "objectID": "reference/Calendar.html#usage",
+    "href": "reference/Calendar.html#usage",
+    "title": "Calendar()",
+    "section": "Usage",
+    "text": "Usage\nCalendar(\n  id,\n  name,\n  backgroundColor = NULL,\n  borderColor = NULL,\n  dragBackgroundColor = NULL,\n  color = NULL,\n  ...,\n  .opts = list()\n)",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "Calendar()"
+    ]
+  },
+  {
+    "objectID": "reference/Calendar.html#arguments",
+    "href": "reference/Calendar.html#arguments",
+    "title": "Calendar()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\n\n\n\n\nid\nThe calendar ID. Events carry this in their calendarId field.\n\n\nname\nDisplay name, shown in the detail popup.\n\n\nbackgroundColor\nBackground colour of the event blocks.\n\n\nborderColor\nColour of the bar down the left of an event block.\n\n\ndragBackgroundColor\nBackground colour while an event is being dragged.\n\n\ncolor\nText colour of the event blocks.\n\n\n...\nAdditional named TOAST UI Calendar options for this group.\n\n\n.opts\nA named list of options that can be reused programmatically. Values in ... override matching keys in .opts.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "Calendar()"
+    ]
+  },
+  {
+    "objectID": "reference/Calendar.html#value",
+    "href": "reference/Calendar.html#value",
+    "title": "Calendar()",
+    "section": "Value",
+    "text": "Value\nA one-element list wrapping a named list. The wrapping lets renderCalendar() flatten several Calendar() calls combined with c() into a proper JSON array.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "Calendar()"
+    ]
+  },
+  {
+    "objectID": "reference/Calendar.html#see-also",
+    "href": "reference/Calendar.html#see-also",
+    "title": "Calendar()",
+    "section": "See Also",
+    "text": "See Also\nrenderCalendar()",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "Calendar()"
+    ]
+  },
+  {
+    "objectID": "reference/Calendar.html#examples",
+    "href": "reference/Calendar.html#examples",
+    "title": "Calendar()",
+    "section": "Examples",
+    "text": "Examples\nCalendar(\"work\", \"Work\", backgroundColor = \"#00a9ff\")\nc(Calendar(\"work\", \"Work\"), Calendar(\"home\", \"Home\", backgroundColor = \"#03bd9e\"))",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "Calendar()"
+    ]
+  },
+  {
+    "objectID": "articles/grid.html",
+    "href": "articles/grid.html",
+    "title": "Grids",
+    "section": "",
+    "text": "A grid is two calls: gridOutput() in the UI and renderGrid() in the server.\nWith autoColumns = TRUE (the default) the columns are inferred from the data.frame you hand it. Everything below is about taking that over."
+  },
+  {
+    "objectID": "articles/grid.html#columns",
+    "href": "articles/grid.html#columns",
+    "title": "Grids",
+    "section": "Columns",
+    "text": "Columns\nColumn() describes one column. Pass a vector of them to renderGrid(columns = ).\noutput$grid &lt;- renderGrid(\n  df,\n  columns = c(\n    Column(\"Name\",  \"name\",  editor = \"text\"),\n    Column(\"Score\", \"score\", editor = \"number\", sortable = TRUE),\n    Column(\"Active\", \"active\",\n           formatter = js(\"(p) =&gt; p.value ? 'Yes' : 'No'\"))\n  )\n)\nheader is what the user reads; name is the column in your data.frame. Anything TOAST UI Grid accepts on a column definition can be passed through ... or .opts, so the wrapper never becomes the ceiling.\n\nEditors\nAvailable editors are \"text\", \"password\", \"checkbox\", \"radio\", \"select\", \"datePicker\", and \"number\". An unrecognised name is an error in R, rather than a cell that silently refuses to open in the browser.\n\n\n\n\n\n\nNote\"number\" is toasteR’s own\n\n\n\nTOAST UI Grid has no numeric editor, so toasteR supplies one. It renders an input[type=number] (accepting min, max, and step via list(type = \"number\", options = ...)) and returns a numeric value, so editing a numeric column doesn’t quietly turn it into text. Every other editor is the grid’s own.\n\n\n\n\nRaw JavaScript\njs() marks a string as JavaScript rather than data, so it survives serialisation as a function instead of arriving quoted. Use it for formatters, renderers, and any Grid option that expects a callback.\nColumn(\"Active\", \"active\", formatter = js(\"(p) =&gt; p.value ? 'Yes' : 'No'\"))"
+  },
+  {
+    "objectID": "articles/grid.html#crud-from-the-server",
+    "href": "articles/grid.html#crud-from-the-server",
+    "title": "Grids",
+    "section": "CRUD from the server",
+    "text": "CRUD from the server\nThe proxy functions change a live grid in place — no re-render, no lost scroll position or sort order.\nobserveEvent(input$add,    gridAddRow(\"grid\", data.frame(name = \"New\", score = 0)))\nobserveEvent(input$delete, gridRemoveRow(\"grid\", input$grid$rowKey))\nobserveEvent(input$reload, gridResetData(\"grid\", fresh_data()))\nobserveEvent(input$save,   gridGetData(\"grid\"))  # -&gt; input$grid_data\ngridGetData() is the odd one out: it asks rather than tells, and the answer arrives asynchronously on input$&lt;outputId&gt;_data.\n\n\n\n\n\n\nImportantrowKey vs. index\n\n\n\nTOAST UI Grid identifies rows by an internal rowKey (assigned automatically, stable across sorting and filtering), not by positional index. Read the rowKey from a forwarded event (input$grid$rowKey) and pass that same value back to gridRemoveRow() / gridSetValue()."
+  },
+  {
+    "objectID": "articles/grid.html#every-change-reports-itself",
+    "href": "articles/grid.html#every-change-reports-itself",
+    "title": "Grids",
+    "section": "Every change reports itself",
+    "text": "Every change reports itself\nTOAST UI Grid’s event bus covers cells, selection and paging — it fires nothing at all when a row is added or removed. So toasteR synthesizes those events itself, at the moment it makes the change.\n\n\n\n\n\n\n\n\naction\nfired when\ncarries\n\n\n\n\naddRow\na row was inserted\nrowKey, index, row, origin\n\n\nremoveRow\na row was deleted\nrowKey, index, row, origin\n\n\nresetData\nthe dataset was replaced\nrowCount, origin\n\n\neditingFinish\na cell edit ended\nrowKey, columnName, value\n\n\nafterChange\ncells changed, incl. paste\nchanges, origin (\"cell\"/\"paste\"/\"delete\")\n\n\n\nThey arrive the same way whichever side caused the change — a right-click delete and a gridRemoveRow() call are the same event, differing only in origin (\"user\" or \"server\"). Two things this buys you that were previously unreachable from R:\nobserveEvent(input$grid, {\n  ev &lt;- input$grid\n\n  # The rowKey is assigned in the browser. Without this event, a row you just\n  # created is one you have no way to address.\n  if (ev$action == \"addRow\")    rv$keys &lt;- c(rv$keys, ev$rowKey)\n\n  # `row` is the row as it was, captured before the removal — the server may\n  # never have held a copy of it.\n  if (ev$action == \"removeRow\") message(\"dropped: \", ev$row$name)\n})\n\n\n\n\n\n\nWarningWatch for loops\n\n\n\nBoth origins are reported, so an observer that answers input$grid with a proxy call will hear its own answer. Guard on ev$origin == \"user\" when that matters."
+  },
+  {
+    "objectID": "articles/grid.html#gridmode-what-users-may-do",
+    "href": "articles/grid.html#gridmode-what-users-may-do",
+    "title": "Grids",
+    "section": "gridMode() — what users may do",
+    "text": "gridMode() — what users may do\ngridMode() says which row actions the grid offers and, as a consequence, which events reach Shiny. The two halves are deliberately inseparable: a delete item that reports nothing leaves the server serving rows that are already gone.\noutput$grid &lt;- renderGrid(df, mode = gridMode(\"crud\"))      # the default\n\ngridMode(\"edit\")                          # cells editable, row set is the server's\ngridMode(\"readonly\")                      # a display grid; nothing forwarded\ngridMode(\"crud\", delete = FALSE)          # rows may be added but never deleted\ngridMode(\"crud\", menu = FALSE)            # keep the events, drop the right-click menu\ngridMode(\"crud\", labels = c(delete = \"Remove this person\"))\nThe create and delete actions appear as a right-click row menu, built with TOAST UI Grid’s own contextMenu. Supply a contextMenu of your own through options and it wins outright."
+  },
+  {
+    "objectID": "articles/grid.html#reaching-past-the-wrapper",
+    "href": "articles/grid.html#reaching-past-the-wrapper",
+    "title": "Grids",
+    "section": "Reaching past the wrapper",
+    "text": "Reaching past the wrapper\nrenderGrid(options = ) is handed to the Grid constructor, and renderGrid(events = ) binds native Grid events. Between those two and Column(..., .opts = ), the whole TOAST UI Grid API stays in reach without toasteR needing an argument for it.\nAssets come from CDN at pinned, tested versions. grid_source() builds the dependency, and gridOutput(\"grid\", version = \"4.21.22\") overrides the pin."
+  },
+  {
+    "objectID": "articles/calendar.html",
+    "href": "articles/calendar.html",
+    "title": "Calendar",
+    "section": "",
+    "text": "The same wrapper approach applied to TOAST UI Calendar: a data.frame of events in, gestures back out as Shiny inputs.\nDate/POSIXct columns are converted to ISO 8601 for you, and dates come back as UTC ISO strings."
+  },
+  {
+    "objectID": "articles/calendar.html#moving-around",
+    "href": "articles/calendar.html#moving-around",
+    "title": "Calendar",
+    "section": "Moving around",
+    "text": "Moving around\n\n\n\ncalendarSetView()\nswitch between \"month\", \"week\" and \"day\"\n\n\ncalendarNavigate()\n\"next\", \"prev\", \"today\"\n\n\ncalendarSetDate()\njump to a specific date\n\n\n\nThe visible range is reported as input$cal_range, so you can load only the events currently on screen."
+  },
+  {
+    "objectID": "articles/calendar.html#changing-what-is-drawn",
+    "href": "articles/calendar.html#changing-what-is-drawn",
+    "title": "Calendar",
+    "section": "Changing what is drawn",
+    "text": "Changing what is drawn\n\n\n\ncalendarAddEvent()\nappend one or more events\n\n\ncalendarUpdateEvent()\nchange one event in place\n\n\ncalendarDeleteEvent()\nremove one event\n\n\ncalendarSetEvents()\nreplace the whole set\n\n\n\n\n\n\n\n\n\nImportantR owns the data\n\n\n\nA drag, resize or delete in the browser is reported (input$cal) but not applied — TOAST UI Calendar asks permission first, and toasteR leaves it that way. Update your data.frame, then confirm the change with a proxy call. There is one copy of the truth and it lives in R."
+  },
+  {
+    "objectID": "articles/calendar.html#calendar-groups",
+    "href": "articles/calendar.html#calendar-groups",
+    "title": "Calendar",
+    "section": "Calendar groups",
+    "text": "Calendar groups\nCalendar() defines a named, coloured group that events can belong to via their calendarId.\noutput$cal &lt;- renderCalendar(\n  isolate(events),\n  calendars = c(\n    Calendar(\"work\",     \"Work\",     backgroundColor = \"#2563eb\"),\n    Calendar(\"personal\", \"Personal\", backgroundColor = \"#16a34a\")\n  )\n)"
+  },
+  {
+    "objectID": "articles/calendar.html#calendarmode-what-users-may-do",
+    "href": "articles/calendar.html#calendarmode-what-users-may-do",
+    "title": "Calendar",
+    "section": "calendarMode() — what users may do",
+    "text": "calendarMode() — what users may do\ncalendarMode() is the calendar’s counterpart to gridMode(): it says which gestures are offered and which events are forwarded to Shiny.\nrenderCalendar(isolate(events), mode = calendarMode(\"crud\"))\n\ncalendarMode(\"select\")                 # events can be clicked, but not created or moved\ncalendarMode(\"readonly\")               # a display calendar; no gesture reaches Shiny\ncalendarMode(\"crud\", move = FALSE)     # create, edit and delete, but no dragging\ncalendarMode(\"crud\", popups = TRUE)    # keep TOAST UI's own popups instead of your own UI\npopups defaults to FALSE because calendarForm() replaces those popups with Shiny modals, and showing both would put two competing dialogs on screen for the same gesture.\nisReadOnly is derived rather than configured: a calendar is read-only exactly when no gesture can mutate it, i.e. when both create and move are off."
+  },
+  {
+    "objectID": "articles/calendar.html#timezones",
+    "href": "articles/calendar.html#timezones",
+    "title": "Calendar",
+    "section": "Timezones",
+    "text": "Timezones\n\n\n\n\n\n\nNoteTimezones are explicit\n\n\n\nrenderCalendar() and calendarForm() both default tz to the server’s own zone, so the grid and the form agree about what 09:00 means and every viewer sees the same time. The date inputs report a wall clock and nothing else; the zone is applied in R, never read off the viewer’s machine. Pass tz = NULL to renderCalendar() for a personal calendar that should render in each viewer’s local zone instead."
+  },
+  {
+    "objectID": "articles/calendar.html#next",
+    "href": "articles/calendar.html#next",
+    "title": "Calendar",
+    "section": "Next",
+    "text": "Next\nHandling input$cal by hand is fine, but the common case — drag to create, click to edit — is two calls. See Event forms."
+  },
+  {
+    "objectID": "articles/forms.html",
+    "href": "articles/forms.html",
+    "title": "Event forms",
+    "section": "",
+    "text": "calendarMode() says what the user may do; calendarForm() turns those gestures into Shiny modals."
+  },
+  {
+    "objectID": "articles/forms.html#the-gestures",
+    "href": "articles/forms.html#the-gestures",
+    "title": "Event forms",
+    "section": "The gestures",
+    "text": "The gestures\n\nDrag over empty space opens a create form, prefilled with the range dragged.\nClick an event opens the same form filled in, with Delete alongside Save.\nDrag or resize an event is applied directly — the gesture is the edit. Return FALSE from on_move to reject it and snap the event back.\n\n\n\n\n\n\n\nNote\n\n\n\ncalendarForm() needs nothing in your UI — the modal is built and shown from the server — and it never writes to your data. Every path ends in one of your handlers, and pushing the result back with calendarAddEvent() and friends stays with you."
+  },
+  {
+    "objectID": "articles/forms.html#fields",
+    "href": "articles/forms.html#fields",
+    "title": "Event forms",
+    "section": "Fields",
+    "text": "Fields\ncalendarFields() gives you title, start, end, an all-day switch, a timezone picker and a description. Pass timezone = FALSE to drop the picker.\nAdd your own with calendarField(), which wraps any Shiny input:\ncalendarField(\"room\", \"Room\", ui = selectInput,\n              choices = rooms, value_arg = \"selected\")\nvalue_arg names the argument that carries the current value, because Shiny inputs disagree about it — textInput() takes value, selectInput() takes selected, checkboxGroupInput() takes selected too. format and parse convert between the field’s R value and what the input shows.\nThere are purpose-built helpers for the awkward cases:\n\n\n\ncalendarDateTimeField()\na date and a time in one field\n\n\ncalendarTimezoneField()\nan OlsonNames() picker\n\n\ncalendarDateTimeInput()\nthe raw input, usable outside a form"
+  },
+  {
+    "objectID": "articles/forms.html#required-fields",
+    "href": "articles/forms.html#required-fields",
+    "title": "Event forms",
+    "section": "Required fields",
+    "text": "Required fields\ncalendarField(..., required = TRUE) blocks the save until the field has a value, and marks it in the modal. calendarFields() marks title and start required already."
+  },
+  {
+    "objectID": "articles/forms.html#handler-contracts",
+    "href": "articles/forms.html#handler-contracts",
+    "title": "Event forms",
+    "section": "Handler contracts",
+    "text": "Handler contracts\n\n\n\n\n\n\n\n\nhandler\ncalled with\nreturn\n\n\n\n\non_create\nvalues — the form, as a named list\nignored\n\n\non_update\nvalues, event — the form and the event that was clicked\nignored\n\n\non_delete\nevent\nignored\n\n\non_move\nchanges, event — what the drag altered, and the event before it\nFALSE rejects the move\n\n\n\non_move is the only handler whose return value is read. Anything other than FALSE is taken as acceptance — including the NULL a handler that just saved to a database returns — so a handler that forgets to return still lets the gesture stand. An accepted move is applied on screen with calendarUpdateEvent().\n\n\n\n\n\n\nWarning\n\n\n\nA handler left as NULL means the gesture is collected and then dropped. That is useful while building a form, but it is not what you want in a finished app."
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "toasteR",
+    "section": "",
+    "text": "toasteR embeds TOAST UI Grid tables and TOAST UI Calendar calendars in Shiny applications, with first-class support for editing and CRUD workflows.\nIt is a sibling of tabulatoR: the same low-barrier, high-ceiling philosophy — start simple with defaults, then reach for the full TOAST UI API whenever you need it, without fighting the wrapper."
+  },
+  {
+    "objectID": "index.html#installation",
+    "href": "index.html#installation",
+    "title": "toasteR",
+    "section": "Installation",
+    "text": "Installation\n# install.packages(\"remotes\")\nremotes::install_github(\"kent-orr/toasteR\")"
+  },
+  {
+    "objectID": "index.html#quick-start",
+    "href": "index.html#quick-start",
+    "title": "toasteR",
+    "section": "Quick start",
+    "text": "Quick start\nlibrary(shiny)\nlibrary(toasteR)\n\nui &lt;- fluidPage(\n  gridOutput(\"grid\"),\n  verbatimTextOutput(\"evt\")\n)\n\nserver &lt;- function(input, output, session) {\n  output$grid &lt;- renderGrid(head(mtcars), editable = TRUE)\n  output$evt  &lt;- renderPrint(str(input$grid))\n}\n\nshinyApp(ui, server)\nEdit a cell and the change arrives in input$grid as a list with action (\"editingFinish\"), rowKey, columnName, and value. Right-click a row to insert or delete one, and that arrives on the same input with action set to \"addRow\" or \"removeRow\"."
+  },
+  {
+    "objectID": "index.html#what-you-get",
+    "href": "index.html#what-you-get",
+    "title": "toasteR",
+    "section": "What you get",
+    "text": "What you get\n\nEditable cells reported straight back to Shiny inputs\nSorting, filtering, and formatting via the native Grid API\nIn-place CRUD (add / remove / reset / setValue / getData) with no full re-render\nThe whole CRUD cycle is observable — adds and deletes report themselves to Shiny, whether the user or the server caused them\nRaw JavaScript callbacks from R with js()\nEditing modes and modal event forms: gridMode(), calendarMode(), calendarForm(), calendarField()\nA calendar with the same shape: calendarOutput() / renderCalendar(), R Date/POSIXct columns handled for you, and in-place event CRUD\nNo build step — TOAST UI assets are loaded from CDN at pinned, tested versions (override with gridOutput(\"grid\", version = \"4.21.22\"))"
+  },
+  {
+    "objectID": "index.html#where-to-next",
+    "href": "index.html#where-to-next",
+    "title": "toasteR",
+    "section": "Where to next",
+    "text": "Where to next\n\n\n\nGrids\nColumns, editors, CRUD from the server, and the event contract\n\n\nCalendar\nEvents in, gestures out, and who owns the data\n\n\nEvent forms\nTurning calendar gestures into Shiny modals\n\n\nReference\nEvery exported function"
+  },
+  {
+    "objectID": "index.html#runnable-demo",
+    "href": "index.html#runnable-demo",
+    "title": "toasteR",
+    "section": "Runnable demo",
+    "text": "Runnable demo\nTwo tabs: the grid CRUD demo and the calendar demo.\ntoasteR:::example()\nInternal, and reachable by ::: only — example is utils::example() in every attached session, and masking it would be a poor trade for two colons. Arguments go through to shiny::runApp(), so toasteR:::example(display.mode = \"showcase\") puts the source beside the running app."
+  },
+  {
+    "objectID": "index.html#license",
+    "href": "index.html#license",
+    "title": "toasteR",
+    "section": "License",
+    "text": "License\nMIT © Kent Orr"
+  },
+  {
+    "objectID": "reference/Column.html",
+    "href": "reference/Column.html",
+    "title": "Column()",
+    "section": "",
+    "text": "Constructs a single TOAST UI Grid column definition suitable for use in renderGrid(). It surfaces the most useful column options for Shiny applications while allowing full access to the TOAST UI Grid column API via ... or .opts.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "Column()"
+    ]
+  },
+  {
+    "objectID": "reference/Column.html#description",
+    "href": "reference/Column.html#description",
+    "title": "Column()",
+    "section": "",
+    "text": "Constructs a single TOAST UI Grid column definition suitable for use in renderGrid(). It surfaces the most useful column options for Shiny applications while allowing full access to the TOAST UI Grid column API via ... or .opts.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "Column()"
+    ]
+  },
+  {
+    "objectID": "reference/Column.html#usage",
+    "href": "reference/Column.html#usage",
+    "title": "Column()",
+    "section": "Usage",
+    "text": "Usage\nColumn(\n  header,\n  name,\n  editor = NULL,\n  sortable = NULL,\n  sortingType = NULL,\n  filter = NULL,\n  formatter = NULL,\n  align = NULL,\n  width = NULL,\n  hidden = NULL,\n  resizable = NULL,\n  editable = NULL,\n  ...,\n  .opts = list()\n)",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "Column()"
+    ]
+  },
+  {
+    "objectID": "reference/Column.html#arguments",
+    "href": "reference/Column.html#arguments",
+    "title": "Column()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\nheader\nThe column header text to display.\n\n\nname\nThe field name in the data corresponding to this column. This is the key TOAST UI Grid uses to look up each row’s value, so it must match a column name in your data.frame.\n\n\neditor\nEditor type, a list of the form list(type = ..., options = ...), or a custom editor class via js(). Supplying this parameter implicitly enables editing. Valid types are \"text\", \"password\", \"checkbox\", \"radio\", \"select\", \"datePicker\", and \"number\".\n\"number\" is supplied by toasteR rather than by TOAST UI Grid: it renders an input[type=number] and returns a numeric value, so editing a numeric column does not turn it into text. It accepts min, max and step via list(type = \"number\", options = list(min = 0, max = 10)).\n\"datePicker\" needs the date-picker stylesheet, which gridOutput() loads by default (see the datePicker argument of grid_source()).\n\n\nsortable\nLogical. Whether the column can be sorted by clicking its header.\n\n\nsortingType\nSort direction to start with, \"asc\" or \"desc\". Only meaningful when sortable = TRUE.\n\n\nfilter\nA filter type (e.g. \"text\", \"number\", \"select\", \"date\") or a filter option list. See the TOAST UI Grid filter docs.\n\n\nformatter\nFormatter name or a JS function (use js()) that returns the HTML/text to display for each cell.\n\n\nalign\nHorizontal cell alignment: \"left\", \"center\", or \"right\".\n\n\nwidth\nFixed column width in pixels (numeric) .\n\n\nhidden\nLogical. Whether the column is hidden.\n\n\nresizable\nLogical. Whether the user can resize this column.\n\n\neditable\nLogical convenience switch. TRUE gives the column a text editor when no editor is supplied; FALSE strips any editor, making the column read-only. NULL (the default) leaves editor as given.\n\n\n...\nAdditional named TOAST UI Grid column options.\n\n\n.opts\nA named list of column options that can be reused programmatically. Values in ... override matching keys in .opts.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "Column()"
+    ]
+  },
+  {
+    "objectID": "reference/Column.html#details",
+    "href": "reference/Column.html#details",
+    "title": "Column()",
+    "section": "Details",
+    "text": "Details\nFor the full list of column options, see the TOAST UI Grid documentation. JavaScript callbacks (such as a formatter) must be wrapped using js() so they are interpreted as executable functions in the browser.\nEditing is controlled entirely by editor: a column with an editor is editable, a column without one is not. editable is convenience sugar on top of that — editable = TRUE selects a text editor, editable = FALSE removes whatever editor was supplied. It is never sent to the grid.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "Column()"
+    ]
+  },
+  {
+    "objectID": "reference/Column.html#value",
+    "href": "reference/Column.html#value",
+    "title": "Column()",
+    "section": "Value",
+    "text": "Value\nA one-element list wrapping a named list column definition. The wrapping lets renderGrid() flatten several Column() calls combined with c() into a proper JSON array.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "Column()"
+    ]
+  },
+  {
+    "objectID": "reference/Column.html#see-also",
+    "href": "reference/Column.html#see-also",
+    "title": "Column()",
+    "section": "See Also",
+    "text": "See Also\nrenderGrid(), js()",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "Column()"
+    ]
+  },
+  {
+    "objectID": "reference/Column.html#examples",
+    "href": "reference/Column.html#examples",
+    "title": "Column()",
+    "section": "Examples",
+    "text": "Examples\nColumn(\"Name\", \"name\", editor = \"text\")\nColumn(\"Score\", \"score\", editor = \"number\", sortable = TRUE)\nColumn(\"Active\", \"active\", align = \"center\",\n       formatter = js(\"(p) =&gt; p.value ? 'Yes' : 'No'\"))",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "Column()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDateTimeField.html",
+    "href": "reference/calendarDateTimeField.html",
+    "title": "calendarDateTimeField()",
+    "section": "",
+    "text": "A calendarField() preconfigured with calendarDateTimeInput() and the conversions that keep a wall clock and an instant straight: the event’s stored time is shown in the form’s timezone, and what the user types is read back in whichever zone the form is set to.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarDateTimeField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDateTimeField.html#description",
+    "href": "reference/calendarDateTimeField.html#description",
+    "title": "calendarDateTimeField()",
+    "section": "",
+    "text": "A calendarField() preconfigured with calendarDateTimeInput() and the conversions that keep a wall clock and an instant straight: the event’s stored time is shown in the form’s timezone, and what the user types is read back in whichever zone the form is set to.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarDateTimeField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDateTimeField.html#usage",
+    "href": "reference/calendarDateTimeField.html#usage",
+    "title": "calendarDateTimeField()",
+    "section": "Usage",
+    "text": "Usage\ncalendarDateTimeField(name, label = NULL, required = FALSE)",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarDateTimeField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDateTimeField.html#arguments",
+    "href": "reference/calendarDateTimeField.html#arguments",
+    "title": "calendarDateTimeField()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\n\n\n\n\nname\nThe event field, typically \"start\" or \"end\".\n\n\nlabel\nThe label shown above the input. Defaults to a readable form of name.\n\n\nrequired\nLogical. Whether saving is blocked while the field is empty.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarDateTimeField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDateTimeField.html#value",
+    "href": "reference/calendarDateTimeField.html#value",
+    "title": "calendarDateTimeField()",
+    "section": "Value",
+    "text": "Value\nA one-element list wrapping the field definition.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarDateTimeField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDateTimeField.html#see-also",
+    "href": "reference/calendarDateTimeField.html#see-also",
+    "title": "calendarDateTimeField()",
+    "section": "See Also",
+    "text": "See Also\ncalendarField(), calendarFields()",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarDateTimeField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDateTimeField.html#examples",
+    "href": "reference/calendarDateTimeField.html#examples",
+    "title": "calendarDateTimeField()",
+    "section": "Examples",
+    "text": "Examples\ncalendarDateTimeField(\"start\", required = TRUE)",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarDateTimeField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDeleteEvent.html",
+    "href": "reference/calendarDeleteEvent.html",
+    "title": "calendarDeleteEvent()",
+    "section": "",
+    "text": "Removes a single event, identified by its id and calendarId. Calls TOAST UI Calendar’s deleteEvent().",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarDeleteEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDeleteEvent.html#description",
+    "href": "reference/calendarDeleteEvent.html#description",
+    "title": "calendarDeleteEvent()",
+    "section": "",
+    "text": "Removes a single event, identified by its id and calendarId. Calls TOAST UI Calendar’s deleteEvent().",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarDeleteEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDeleteEvent.html#usage",
+    "href": "reference/calendarDeleteEvent.html#usage",
+    "title": "calendarDeleteEvent()",
+    "section": "Usage",
+    "text": "Usage\ncalendarDeleteEvent(\n  outputId,\n  eventId,\n  calendarId = default_calendar_id,\n  session = shiny::getDefaultReactiveDomain()\n)",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarDeleteEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDeleteEvent.html#arguments",
+    "href": "reference/calendarDeleteEvent.html#arguments",
+    "title": "calendarDeleteEvent()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\noutputId\nThe output ID of the calendar (string).\n\n\neventId\nThe id of the event to remove.\n\n\ncalendarId\nThe calendarId of the event. Defaults to the ID renderCalendar() assigns when your data does not supply one.\n\n\nsession\nThe Shiny session. Defaults to shiny::getDefaultReactiveDomain().",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarDeleteEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDeleteEvent.html#value",
+    "href": "reference/calendarDeleteEvent.html#value",
+    "title": "calendarDeleteEvent()",
+    "section": "Value",
+    "text": "Value\nInvisibly NULL, called for its side effect.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarDeleteEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDeleteEvent.html#see-also",
+    "href": "reference/calendarDeleteEvent.html#see-also",
+    "title": "calendarDeleteEvent()",
+    "section": "See Also",
+    "text": "See Also\ncalendarAddEvent()",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarDeleteEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarDeleteEvent.html#examples",
+    "href": "reference/calendarDeleteEvent.html#examples",
+    "title": "calendarDeleteEvent()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nobserveEvent(input$delete, {\n  calendarDeleteEvent(\"cal\", rv$selected_id, rv$selected_calendar)\n})\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarDeleteEvent()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarFields.html",
+    "href": "reference/calendarFields.html",
+    "title": "calendarFields()",
+    "section": "",
+    "text": "Title, start, end, an all-day switch, a timezone picker and a description — what calendarForm() uses when you do not say otherwise. Extend it with c() rather than rebuilding it:\n\nc(calendarFields(), calendarField(\"location\"))",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarFields()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarFields.html#description",
+    "href": "reference/calendarFields.html#description",
+    "title": "calendarFields()",
+    "section": "",
+    "text": "Title, start, end, an all-day switch, a timezone picker and a description — what calendarForm() uses when you do not say otherwise. Extend it with c() rather than rebuilding it:\n\nc(calendarFields(), calendarField(\"location\"))",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarFields()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarFields.html#usage",
+    "href": "reference/calendarFields.html#usage",
+    "title": "calendarFields()",
+    "section": "Usage",
+    "text": "Usage\ncalendarFields(timezone = TRUE)",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarFields()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarFields.html#arguments",
+    "href": "reference/calendarFields.html#arguments",
+    "title": "calendarFields()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\n\n\n\n\ntimezone\nLogical. Whether to include the timezone picker. Defaults to TRUE. Set FALSE for an app whose users all work in one zone; the form’s tz still applies, they just cannot change it per event.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarFields()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarFields.html#value",
+    "href": "reference/calendarFields.html#value",
+    "title": "calendarFields()",
+    "section": "Value",
+    "text": "Value\nA list of field definitions.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarFields()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarFields.html#see-also",
+    "href": "reference/calendarFields.html#see-also",
+    "title": "calendarFields()",
+    "section": "See Also",
+    "text": "See Also\ncalendarField(), calendarForm()",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarFields()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarFields.html#examples",
+    "href": "reference/calendarFields.html#examples",
+    "title": "calendarFields()",
+    "section": "Examples",
+    "text": "Examples\nlength(calendarFields())\nlength(calendarFields(timezone = FALSE))",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarFields()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarMode.html",
+    "href": "reference/calendarMode.html",
+    "title": "calendarMode()",
+    "section": "",
+    "text": "Bundles a set of gestures — drag empty space to create, click an event to edit, drag or resize an event to move it — into the TOAST UI Calendar options and Shiny listeners that implement them. Pass the result to renderCalendar()’s mode argument.\nModes exist because gestures are not a single switch. “Drag to create” needs both gridSelection enabled and selectDateTime forwarded to Shiny; supply one without the other and the calendar looks interactive but nothing reaches the server. A mode keeps the pair together.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarMode()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarMode.html#description",
+    "href": "reference/calendarMode.html#description",
+    "title": "calendarMode()",
+    "section": "",
+    "text": "Bundles a set of gestures — drag empty space to create, click an event to edit, drag or resize an event to move it — into the TOAST UI Calendar options and Shiny listeners that implement them. Pass the result to renderCalendar()’s mode argument.\nModes exist because gestures are not a single switch. “Drag to create” needs both gridSelection enabled and selectDateTime forwarded to Shiny; supply one without the other and the calendar looks interactive but nothing reaches the server. A mode keeps the pair together.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarMode()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarMode.html#usage",
+    "href": "reference/calendarMode.html#usage",
+    "title": "calendarMode()",
+    "section": "Usage",
+    "text": "Usage\ncalendarMode(\n  preset = c(\"crud\", \"select\", \"readonly\"),\n  create = NULL,\n  edit = NULL,\n  move = NULL,\n  delete = NULL,\n  popups = FALSE,\n  options = list()\n)",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarMode()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarMode.html#arguments",
+    "href": "reference/calendarMode.html#arguments",
+    "title": "calendarMode()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\npreset\nOne of:\n\n\"crud\" (the default) — every editing gesture is live. Pair with calendarForm() to get create and edit modals for free.\n\"select\" — events can be clicked but not changed.\n\"readonly\" — a display calendar; no gesture reaches Shiny.\n\n\n\ncreate, edit, move, delete\nLogical overrides for the individual gestures, applied on top of preset. NULL (the default) keeps the preset’s value. create is the drag over empty space, edit the click on an event, move a drag or resize of an existing event, and delete TOAST UI’s own delete button.\n\n\npopups\nLogical. Whether to leave TOAST UI Calendar’s built-in event form and detail popups switched on. Defaults to FALSE, because calendarForm() replaces them with Shiny modals and showing both would put two competing dialogs on screen for the same gesture. Set TRUE if you want the stock popups and no modal.\n\n\noptions\nA named list of additional TOAST UI Calendar options merged into the mode. Values here override the ones the mode derives.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarMode()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarMode.html#details",
+    "href": "reference/calendarMode.html#details",
+    "title": "calendarMode()",
+    "section": "Details",
+    "text": "Details\nisReadOnly is derived, not configured: a calendar is read-only exactly when no gesture can mutate it, i.e. when both create and move are off. Setting options = list(isReadOnly = TRUE) still overrides that if you need it.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarMode()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarMode.html#value",
+    "href": "reference/calendarMode.html#value",
+    "title": "calendarMode()",
+    "section": "Value",
+    "text": "Value\nA list of class \"toasteR_calendar_mode\" with two elements: options (TOAST UI Calendar constructor options) and on (the character vector of events to forward to Shiny).",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarMode()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarMode.html#see-also",
+    "href": "reference/calendarMode.html#see-also",
+    "title": "calendarMode()",
+    "section": "See Also",
+    "text": "See Also\nrenderCalendar(), calendarForm()",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarMode()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarMode.html#examples",
+    "href": "reference/calendarMode.html#examples",
+    "title": "calendarMode()",
+    "section": "Examples",
+    "text": "Examples\ncalendarMode(\"crud\")\ncalendarMode(\"select\")\n\n# Create and edit, but do not let events be dragged around.\ncalendarMode(\"crud\", move = FALSE)",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarMode()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarOutput.html",
+    "href": "reference/calendarOutput.html",
+    "title": "calendarOutput()",
+    "section": "",
+    "text": "Creates the ⁠&lt;div&gt;⁠ element that a TOAST UI Calendar renders into, wired up so the toasteR calendar binding can find it, together with the required CDN assets. Pair with renderCalendar() on the server.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarOutput()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarOutput.html#description",
+    "href": "reference/calendarOutput.html#description",
+    "title": "calendarOutput()",
+    "section": "",
+    "text": "Creates the ⁠&lt;div&gt;⁠ element that a TOAST UI Calendar renders into, wired up so the toasteR calendar binding can find it, together with the required CDN assets. Pair with renderCalendar() on the server.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarOutput()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarOutput.html#usage",
+    "href": "reference/calendarOutput.html#usage",
+    "title": "calendarOutput()",
+    "section": "Usage",
+    "text": "Usage\ncalendarOutput(id, width = \"100%\", height = \"600px\", ...)",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarOutput()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarOutput.html#arguments",
+    "href": "reference/calendarOutput.html#arguments",
+    "title": "calendarOutput()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\nid\nThe output ID. Match this to the ⁠output$&lt;id&gt;⁠ assignment in your server function.\n\n\nwidth\nCSS width of the calendar container. Defaults to \"100%\".\n\n\nheight\nCSS height of the calendar container. Defaults to \"600px\". The calendar fills its container, so this is what controls its size.\n\n\n...\nAdditional arguments passed to calendar_source() (e.g. version).",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarOutput()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarOutput.html#value",
+    "href": "reference/calendarOutput.html#value",
+    "title": "calendarOutput()",
+    "section": "Value",
+    "text": "Value\nAn htmltools::tagList() containing the container div and the TOAST UI Calendar HTML dependencies.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarOutput()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarOutput.html#see-also",
+    "href": "reference/calendarOutput.html#see-also",
+    "title": "calendarOutput()",
+    "section": "See Also",
+    "text": "See Also\nrenderCalendar(), calendar_source()",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarOutput()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarOutput.html#examples",
+    "href": "reference/calendarOutput.html#examples",
+    "title": "calendarOutput()",
+    "section": "Examples",
+    "text": "Examples\ncalendarOutput(\"cal\")\ncalendarOutput(\"cal\", height = \"800px\")",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendarOutput()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetEvents.html",
+    "href": "reference/calendarSetEvents.html",
+    "title": "calendarSetEvents()",
+    "section": "",
+    "text": "Clears the calendar and draws the supplied events instead, preserving the current date and view. This is the calendar counterpart of gridResetData(): the cheapest way to push a changed R data.frame to the browser without losing the user’s place.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetEvents()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetEvents.html#description",
+    "href": "reference/calendarSetEvents.html#description",
+    "title": "calendarSetEvents()",
+    "section": "",
+    "text": "Clears the calendar and draws the supplied events instead, preserving the current date and view. This is the calendar counterpart of gridResetData(): the cheapest way to push a changed R data.frame to the browser without losing the user’s place.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetEvents()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetEvents.html#usage",
+    "href": "reference/calendarSetEvents.html#usage",
+    "title": "calendarSetEvents()",
+    "section": "Usage",
+    "text": "Usage\ncalendarSetEvents(\n  outputId,\n  events,\n  session = shiny::getDefaultReactiveDomain()\n)",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetEvents()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetEvents.html#arguments",
+    "href": "reference/calendarSetEvents.html#arguments",
+    "title": "calendarSetEvents()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\noutputId\nThe output ID of the calendar (string).\n\n\nevents\nA data.frame with the new events.\n\n\nsession\nThe Shiny session. Defaults to shiny::getDefaultReactiveDomain().",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetEvents()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetEvents.html#value",
+    "href": "reference/calendarSetEvents.html#value",
+    "title": "calendarSetEvents()",
+    "section": "Value",
+    "text": "Value\nInvisibly NULL, called for its side effect.",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetEvents()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetEvents.html#see-also",
+    "href": "reference/calendarSetEvents.html#see-also",
+    "title": "calendarSetEvents()",
+    "section": "See Also",
+    "text": "See Also\ncalendarAddEvent()",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetEvents()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarSetEvents.html#examples",
+    "href": "reference/calendarSetEvents.html#examples",
+    "title": "calendarSetEvents()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nobserveEvent(rv$events, calendarSetEvents(\"cal\", rv$events))\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Calendar proxies",
+      "calendarSetEvents()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarTimezoneField.html",
+    "href": "reference/calendarTimezoneField.html",
+    "title": "calendarTimezoneField()",
+    "section": "",
+    "text": "A picker for the zone the form’s date and time fields are read in. It is the only field that changes how the other fields are interpreted: whatever it is set to when the form is saved decides what 09:00 means.\nIt defaults to calendarForm()’s own tz, so leaving it alone gives the behaviour you would get without it.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarTimezoneField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarTimezoneField.html#description",
+    "href": "reference/calendarTimezoneField.html#description",
+    "title": "calendarTimezoneField()",
+    "section": "",
+    "text": "A picker for the zone the form’s date and time fields are read in. It is the only field that changes how the other fields are interpreted: whatever it is set to when the form is saved decides what 09:00 means.\nIt defaults to calendarForm()’s own tz, so leaving it alone gives the behaviour you would get without it.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarTimezoneField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarTimezoneField.html#usage",
+    "href": "reference/calendarTimezoneField.html#usage",
+    "title": "calendarTimezoneField()",
+    "section": "Usage",
+    "text": "Usage\ncalendarTimezoneField(name = \"timezone\", label = NULL, choices = NULL)",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarTimezoneField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarTimezoneField.html#arguments",
+    "href": "reference/calendarTimezoneField.html#arguments",
+    "title": "calendarTimezoneField()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\nname\nThe event field the chosen zone is reported under. Defaults to \"timezone\".\n\n\nlabel\nThe label shown above the input.\n\n\nchoices\nZones to offer. Defaults to every zone R knows (OlsonNames()); pass a shortlist for a form whose users only ever work in two or three of them.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarTimezoneField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarTimezoneField.html#value",
+    "href": "reference/calendarTimezoneField.html#value",
+    "title": "calendarTimezoneField()",
+    "section": "Value",
+    "text": "Value\nA one-element list wrapping the field definition.",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarTimezoneField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarTimezoneField.html#see-also",
+    "href": "reference/calendarTimezoneField.html#see-also",
+    "title": "calendarTimezoneField()",
+    "section": "See Also",
+    "text": "See Also\ncalendarFields(), calendarForm()",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarTimezoneField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendarTimezoneField.html#examples",
+    "href": "reference/calendarTimezoneField.html#examples",
+    "title": "calendarTimezoneField()",
+    "section": "Examples",
+    "text": "Examples\ncalendarTimezoneField()\ncalendarTimezoneField(choices = c(\"UTC\", \"America/New_York\", \"Europe/Berlin\"))",
+    "crumbs": [
+      "Reference",
+      "Event forms",
+      "calendarTimezoneField()"
+    ]
+  },
+  {
+    "objectID": "reference/calendar_source.html",
+    "href": "reference/calendar_source.html",
+    "title": "calendar_source()",
+    "section": "",
+    "text": "Builds the set of HTML dependencies required to render a TOAST UI Calendar: the Calendar CSS and JavaScript from the CDN, plus the toasteR calendar binding shipped with this package. calendarOutput() calls this for you.\nThe calendar binding is a separate asset from the grid binding, so a page with only a grid never downloads calendar code, and vice versa.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendar_source()"
+    ]
+  },
+  {
+    "objectID": "reference/calendar_source.html#description",
+    "href": "reference/calendar_source.html#description",
+    "title": "calendar_source()",
+    "section": "",
+    "text": "Builds the set of HTML dependencies required to render a TOAST UI Calendar: the Calendar CSS and JavaScript from the CDN, plus the toasteR calendar binding shipped with this package. calendarOutput() calls this for you.\nThe calendar binding is a separate asset from the grid binding, so a page with only a grid never downloads calendar code, and vice versa.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendar_source()"
+    ]
+  },
+  {
+    "objectID": "reference/calendar_source.html#usage",
+    "href": "reference/calendar_source.html#usage",
+    "title": "calendar_source()",
+    "section": "Usage",
+    "text": "Usage\ncalendar_source(version = calendar_version_default, datePicker = TRUE)",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendar_source()"
+    ]
+  },
+  {
+    "objectID": "reference/calendar_source.html#arguments",
+    "href": "reference/calendar_source.html#arguments",
+    "title": "calendar_source()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\n\n\n\n\nversion\nThe TOAST UI Calendar version to load from the CDN. Defaults to a version pinned and tested against this release of toasteR. \"latest\" is accepted but not recommended for production, since an upstream release can then change your app’s behaviour without any change on your side.\n\n\ndatePicker\nLogical. Whether to load the TOAST UI date picker (and the time picker beneath it). The Calendar bundle expects tui.DatePicker to already exist, and uses it for the date fields of the event form and detail popups. Defaults to TRUE; set FALSE only for a read-only calendar with both popups disabled.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendar_source()"
+    ]
+  },
+  {
+    "objectID": "reference/calendar_source.html#value",
+    "href": "reference/calendar_source.html#value",
+    "title": "calendar_source()",
+    "section": "Value",
+    "text": "Value\nAn htmltools::tagList() of HTML dependencies.",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendar_source()"
+    ]
+  },
+  {
+    "objectID": "reference/calendar_source.html#see-also",
+    "href": "reference/calendar_source.html#see-also",
+    "title": "calendar_source()",
+    "section": "See Also",
+    "text": "See Also\ncalendarOutput(), grid_source()",
+    "crumbs": [
+      "Reference",
+      "Calendar",
+      "calendar_source()"
+    ]
+  },
+  {
+    "objectID": "reference/gridGetData.html",
+    "href": "reference/gridGetData.html",
+    "title": "gridGetData()",
+    "section": "",
+    "text": "Asks the grid for its current data. The result is delivered asynchronously to Shiny as ⁠input$&lt;outputId&gt;_data⁠, a list of row objects. Calls TOAST UI Grid’s getData().",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridGetData()"
+    ]
+  },
+  {
+    "objectID": "reference/gridGetData.html#description",
+    "href": "reference/gridGetData.html#description",
+    "title": "gridGetData()",
+    "section": "",
+    "text": "Asks the grid for its current data. The result is delivered asynchronously to Shiny as ⁠input$&lt;outputId&gt;_data⁠, a list of row objects. Calls TOAST UI Grid’s getData().",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridGetData()"
+    ]
+  },
+  {
+    "objectID": "reference/gridGetData.html#usage",
+    "href": "reference/gridGetData.html#usage",
+    "title": "gridGetData()",
+    "section": "Usage",
+    "text": "Usage\ngridGetData(outputId, session = shiny::getDefaultReactiveDomain())",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridGetData()"
+    ]
+  },
+  {
+    "objectID": "reference/gridGetData.html#arguments",
+    "href": "reference/gridGetData.html#arguments",
+    "title": "gridGetData()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\noutputId\nThe output ID of the grid (string).\n\n\nsession\nThe Shiny session. Defaults to shiny::getDefaultReactiveDomain().",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridGetData()"
+    ]
+  },
+  {
+    "objectID": "reference/gridGetData.html#value",
+    "href": "reference/gridGetData.html#value",
+    "title": "gridGetData()",
+    "section": "Value",
+    "text": "Value\nInvisibly NULL, called for its side effect.",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridGetData()"
+    ]
+  },
+  {
+    "objectID": "reference/gridGetData.html#examples",
+    "href": "reference/gridGetData.html#examples",
+    "title": "gridGetData()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nobserveEvent(input$save, gridGetData(\"grid\"))\n\nobserveEvent(input$grid_data, {\n  df &lt;- do.call(rbind, lapply(input$grid_data, as.data.frame))\n  print(df)\n})\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridGetData()"
+    ]
+  },
+  {
+    "objectID": "reference/gridOutput.html",
+    "href": "reference/gridOutput.html",
+    "title": "gridOutput()",
+    "section": "",
+    "text": "Creates the ⁠&lt;div&gt;⁠ element that a TOAST UI Grid renders into, wired up so the toasteR output binding can find it, together with the required CDN assets. Pair with renderGrid() on the server.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridOutput()"
+    ]
+  },
+  {
+    "objectID": "reference/gridOutput.html#description",
+    "href": "reference/gridOutput.html#description",
+    "title": "gridOutput()",
+    "section": "",
+    "text": "Creates the ⁠&lt;div&gt;⁠ element that a TOAST UI Grid renders into, wired up so the toasteR output binding can find it, together with the required CDN assets. Pair with renderGrid() on the server.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridOutput()"
+    ]
+  },
+  {
+    "objectID": "reference/gridOutput.html#usage",
+    "href": "reference/gridOutput.html#usage",
+    "title": "gridOutput()",
+    "section": "Usage",
+    "text": "Usage\ngridOutput(id, width = \"100%\", height = \"400px\", ...)",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridOutput()"
+    ]
+  },
+  {
+    "objectID": "reference/gridOutput.html#arguments",
+    "href": "reference/gridOutput.html#arguments",
+    "title": "gridOutput()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\nid\nThe output ID. Match this to the ⁠output$&lt;id&gt;⁠ assignment in your server function.\n\n\nwidth\nCSS width of the grid container. Defaults to \"100%\".\n\n\nheight\nCSS height of the grid container. Defaults to \"400px\".\n\n\n...\nAdditional arguments passed to grid_source() (e.g. version, datePicker).",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridOutput()"
+    ]
+  },
+  {
+    "objectID": "reference/gridOutput.html#value",
+    "href": "reference/gridOutput.html#value",
+    "title": "gridOutput()",
+    "section": "Value",
+    "text": "Value\nAn htmltools::tagList() containing the container div and the TOAST UI Grid HTML dependencies.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridOutput()"
+    ]
+  },
+  {
+    "objectID": "reference/gridOutput.html#see-also",
+    "href": "reference/gridOutput.html#see-also",
+    "title": "gridOutput()",
+    "section": "See Also",
+    "text": "See Also\nrenderGrid(), grid_source()",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridOutput()"
+    ]
+  },
+  {
+    "objectID": "reference/gridOutput.html#examples",
+    "href": "reference/gridOutput.html#examples",
+    "title": "gridOutput()",
+    "section": "Examples",
+    "text": "Examples\ngridOutput(\"grid\")\ngridOutput(\"grid\", height = \"600px\", version = \"4.21.22\")",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "gridOutput()"
+    ]
+  },
+  {
+    "objectID": "reference/gridResetData.html",
+    "href": "reference/gridResetData.html",
+    "title": "gridResetData()",
+    "section": "",
+    "text": "Replaces the grid’s entire dataset while preserving its configuration. More efficient than re-rendering the widget when only the data changes. Calls TOAST UI Grid’s resetData().\nReported afterwards as a resetData event on ⁠input$&lt;outputId&gt;⁠ carrying the new rowCount, so an observer folding row events into a server-side copy knows to start again rather than keep applying deltas to a dataset that no longer exists.\nNote that the grid assigns fresh rowKeys, so any key held from before this call is stale.",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridResetData()"
+    ]
+  },
+  {
+    "objectID": "reference/gridResetData.html#description",
+    "href": "reference/gridResetData.html#description",
+    "title": "gridResetData()",
+    "section": "",
+    "text": "Replaces the grid’s entire dataset while preserving its configuration. More efficient than re-rendering the widget when only the data changes. Calls TOAST UI Grid’s resetData().\nReported afterwards as a resetData event on ⁠input$&lt;outputId&gt;⁠ carrying the new rowCount, so an observer folding row events into a server-side copy knows to start again rather than keep applying deltas to a dataset that no longer exists.\nNote that the grid assigns fresh rowKeys, so any key held from before this call is stale.",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridResetData()"
+    ]
+  },
+  {
+    "objectID": "reference/gridResetData.html#usage",
+    "href": "reference/gridResetData.html#usage",
+    "title": "gridResetData()",
+    "section": "Usage",
+    "text": "Usage\ngridResetData(outputId, data, session = shiny::getDefaultReactiveDomain())",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridResetData()"
+    ]
+  },
+  {
+    "objectID": "reference/gridResetData.html#arguments",
+    "href": "reference/gridResetData.html#arguments",
+    "title": "gridResetData()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\noutputId\nThe output ID of the grid (string).\n\n\ndata\nA data.frame with the new data.\n\n\nsession\nThe Shiny session. Defaults to shiny::getDefaultReactiveDomain().",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridResetData()"
+    ]
+  },
+  {
+    "objectID": "reference/gridResetData.html#value",
+    "href": "reference/gridResetData.html#value",
+    "title": "gridResetData()",
+    "section": "Value",
+    "text": "Value\nInvisibly NULL, called for its side effect.",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridResetData()"
+    ]
+  },
+  {
+    "objectID": "reference/gridResetData.html#see-also",
+    "href": "reference/gridResetData.html#see-also",
+    "title": "gridResetData()",
+    "section": "See Also",
+    "text": "See Also\ngridAddRow(), gridRemoveRow()",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridResetData()"
+    ]
+  },
+  {
+    "objectID": "reference/gridResetData.html#examples",
+    "href": "reference/gridResetData.html#examples",
+    "title": "gridResetData()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nobserveEvent(input$refresh, {\n  gridResetData(\"grid\", fetch_updated_data())\n})\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Grid proxies",
+      "gridResetData()"
+    ]
+  },
+  {
+    "objectID": "reference/grid_source.html",
+    "href": "reference/grid_source.html",
+    "title": "grid_source()",
+    "section": "",
+    "text": "Builds the set of HTML dependencies required to render a TOAST UI Grid: the TOAST UI Grid CSS and JavaScript from the CDN, plus the toasteR output binding shipped with this package. gridOutput() calls this for you; you only need it directly if you are assembling output manually.\nThese are real htmltools::htmlDependency() objects, so loading two grids on one page pulls the Grid bundle in exactly once.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "grid_source()"
+    ]
+  },
+  {
+    "objectID": "reference/grid_source.html#description",
+    "href": "reference/grid_source.html#description",
+    "title": "grid_source()",
+    "section": "",
+    "text": "Builds the set of HTML dependencies required to render a TOAST UI Grid: the TOAST UI Grid CSS and JavaScript from the CDN, plus the toasteR output binding shipped with this package. gridOutput() calls this for you; you only need it directly if you are assembling output manually.\nThese are real htmltools::htmlDependency() objects, so loading two grids on one page pulls the Grid bundle in exactly once.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "grid_source()"
+    ]
+  },
+  {
+    "objectID": "reference/grid_source.html#usage",
+    "href": "reference/grid_source.html#usage",
+    "title": "grid_source()",
+    "section": "Usage",
+    "text": "Usage\ngrid_source(version = grid_version_default, theme = NULL, datePicker = TRUE)",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "grid_source()"
+    ]
+  },
+  {
+    "objectID": "reference/grid_source.html#arguments",
+    "href": "reference/grid_source.html#arguments",
+    "title": "grid_source()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\nversion\nThe TOAST UI Grid version to load from the CDN. Defaults to a version pinned and tested against this release of toasteR. \"latest\" is accepted but not recommended for production, since an upstream release can then change your app’s behaviour without any change on your side. Available versions are listed at https://ui.toast.com/tui-grid.\n\n\ntheme\nReserved for future use. TOAST UI Grid themes are applied in JavaScript via Grid.applyTheme() (see the theme argument of renderGrid()), not by swapping a CSS file, so this argument currently has no effect and is kept for signature symmetry.\n\n\ndatePicker\nLogical. Whether to load the TOAST UI date picker (and the time picker beneath it), which editor = \"datePicker\" needs in order to work at all — the Grid bundle expects tui.DatePicker to already exist. Defaults to TRUE; set FALSE to skip the extra requests if you never use a date editor.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "grid_source()"
+    ]
+  },
+  {
+    "objectID": "reference/grid_source.html#value",
+    "href": "reference/grid_source.html#value",
+    "title": "grid_source()",
+    "section": "Value",
+    "text": "Value\nAn htmltools::tagList() of HTML dependencies.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "grid_source()"
+    ]
+  },
+  {
+    "objectID": "reference/grid_source.html#see-also",
+    "href": "reference/grid_source.html#see-also",
+    "title": "grid_source()",
+    "section": "See Also",
+    "text": "See Also\ngridOutput()",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "grid_source()"
+    ]
+  },
+  {
+    "objectID": "reference/js.html",
+    "href": "reference/js.html",
+    "title": "js()",
+    "section": "",
+    "text": "TOAST UI Grid accepts JavaScript functions in many places (editors, formatters, event handlers, etc.). Because R has no way to send a live function to the browser, js() wraps a string in a sentinel (⁠&lt;js&gt;...&lt;/js&gt;⁠) that the toasteR JavaScript binding revives into an executable function when the grid is rendered.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "js()"
+    ]
+  },
+  {
+    "objectID": "reference/js.html#description",
+    "href": "reference/js.html#description",
+    "title": "js()",
+    "section": "",
+    "text": "TOAST UI Grid accepts JavaScript functions in many places (editors, formatters, event handlers, etc.). Because R has no way to send a live function to the browser, js() wraps a string in a sentinel (⁠&lt;js&gt;...&lt;/js&gt;⁠) that the toasteR JavaScript binding revives into an executable function when the grid is rendered.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "js()"
+    ]
+  },
+  {
+    "objectID": "reference/js.html#usage",
+    "href": "reference/js.html#usage",
+    "title": "js()",
+    "section": "Usage",
+    "text": "Usage\njs(x)",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "js()"
+    ]
+  },
+  {
+    "objectID": "reference/js.html#arguments",
+    "href": "reference/js.html#arguments",
+    "title": "js()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\n\n\n\n\nx\nA string containing JavaScript. This may be a function expression (e.g. \"function(props) { return props.value; }\" or an arrow function), or any other JavaScript to be evaluated in the browser.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "js()"
+    ]
+  },
+  {
+    "objectID": "reference/js.html#details",
+    "href": "reference/js.html#details",
+    "title": "js()",
+    "section": "Details",
+    "text": "Details\nThe returned object carries the S3 classes \"toasteR_js\" and \"json\". The \"json\" class gives jsonlite::toJSON() a serialization method so the object can be embedded in a payload; it is emitted as an ordinary JSON string. The toasteR output binding then parses the whole payload and walks it, replacing any string of the form ⁠&lt;js&gt;...&lt;/js&gt;⁠ with the evaluated JavaScript value.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "js()"
+    ]
+  },
+  {
+    "objectID": "reference/js.html#value",
+    "href": "reference/js.html#value",
+    "title": "js()",
+    "section": "Value",
+    "text": "Value\nA length-one character vector of class c(\"toasteR_js\", \"json\").",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "js()"
+    ]
+  },
+  {
+    "objectID": "reference/js.html#see-also",
+    "href": "reference/js.html#see-also",
+    "title": "js()",
+    "section": "See Also",
+    "text": "See Also\nColumn(), renderGrid()",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "js()"
+    ]
+  },
+  {
+    "objectID": "reference/js.html#examples",
+    "href": "reference/js.html#examples",
+    "title": "js()",
+    "section": "Examples",
+    "text": "Examples\n# A formatter that renders the cell value in bold\njs(\"function(props) { return '&lt;b&gt;' + props.value + '&lt;/b&gt;'; }\")\n\n# Use inside a column definition\nColumn(\"Name\", \"name\", formatter = js(\"(props) =&gt; props.value.toUpperCase()\"))",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "js()"
+    ]
+  },
+  {
+    "objectID": "reference/renderGrid.html",
+    "href": "reference/renderGrid.html",
+    "title": "renderGrid()",
+    "section": "",
+    "text": "Creates a reactive TOAST UI Grid for use in Shiny applications. Assign the result to an ⁠output$&lt;id&gt;⁠ slot whose UI counterpart is gridOutput().\nThis is a thin wrapper around TOAST UI Grid. For the complete list of options and features, see the official TOAST UI Grid documentation.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "renderGrid()"
+    ]
+  },
+  {
+    "objectID": "reference/renderGrid.html#description",
+    "href": "reference/renderGrid.html#description",
+    "title": "renderGrid()",
+    "section": "",
+    "text": "Creates a reactive TOAST UI Grid for use in Shiny applications. Assign the result to an ⁠output$&lt;id&gt;⁠ slot whose UI counterpart is gridOutput().\nThis is a thin wrapper around TOAST UI Grid. For the complete list of options and features, see the official TOAST UI Grid documentation.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "renderGrid()"
+    ]
+  },
+  {
+    "objectID": "reference/renderGrid.html#usage",
+    "href": "reference/renderGrid.html#usage",
+    "title": "renderGrid()",
+    "section": "Usage",
+    "text": "Usage\nrenderGrid(\n  expr,\n  columns = c(),\n  editable = TRUE,\n  autoColumns = TRUE,\n  options = list(),\n  events = NULL,\n  theme = NULL,\n  mode = gridMode(\"crud\"),\n  ...,\n  .opts = list(),\n  env = parent.frame(),\n  quoted = FALSE,\n  outputArgs = list()\n)",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "renderGrid()"
+    ]
+  },
+  {
+    "objectID": "reference/renderGrid.html#arguments",
+    "href": "reference/renderGrid.html#arguments",
+    "title": "renderGrid()",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\nexpr\nA reactive expression that returns a data.frame. Returning NULL renders nothing and leaves any existing grid in place, so an expression gated on shiny::req() behaves the way it does elsewhere in Shiny rather than painting an error into the UI.\n\n\ncolumns\nA vector (c(...)) or list of column definitions. Build them with Column(), or pass raw named lists. Each element must be a list representing one column config (e.g. list(name = \"name\", editor = \"text\")). When omitted, columns are generated automatically (see autoColumns).\n\n\neditable\nLogical. If TRUE (the default) and columns are auto-generated, every column gets a text editor. Ignored when explicit columns are supplied.\n\n\nautoColumns\nLogical. If TRUE (the default) and no columns are supplied, columns are generated from the data frame’s names. TOAST UI Grid requires a column definition, so this is generally left TRUE unless you pass explicit columns.\n\n\noptions\nA named list of additional TOAST UI Grid options (e.g. bodyHeight, rowHeaders, pageOptions, columnOptions). Merged into the grid constructor config. See https://nhn.github.io/tui.grid/latest/Grid.\n\n\nevents\nA character vector of event names to forward to Shiny in addition to the ones mode already implies (e.g. \"click\", \"check\", \"sort\", \"selection\"). Each fired event sets ⁠input$&lt;outputId&gt;⁠ to a list containing an action field (the event name) plus the event’s own fields. Defaults to NULL, i.e. exactly what the mode forwards. To forward nothing at all, use mode = gridMode(\"readonly\").\n\n\ntheme\nOptional TOAST UI Grid preset theme name applied via Grid.applyTheme(): one of \"default\", \"striped\", or \"clean\".\n\n\nmode\nA gridMode() object saying what the grid’s users may do — insert rows, delete rows, edit cells — and, as a consequence, which events reach Shiny. Defaults to gridMode(\"crud\"): the full cycle, with a right-click row menu and every change reported. Pass NULL to opt out of modes entirely and drive events by hand.\n\n\n...\nAdditional named elements merged into the grid config. Later arguments override matching keys from options/.opts.\n\n\n.opts\nA named list of additional grid config entries, useful for programmatic inclusion. Elements in ... override matching keys in .opts.\n\n\nenv\nThe environment in which to evaluate expr.\n\n\nquoted\nLogical. Is expr already quoted? If not, it will be quoted.\n\n\noutputArgs\nA list of arguments passed to gridOutput() when the render function is used in an interactive R Markdown document.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "renderGrid()"
+    ]
+  },
+  {
+    "objectID": "reference/renderGrid.html#details",
+    "href": "reference/renderGrid.html#details",
+    "title": "renderGrid()",
+    "section": "Details",
+    "text": "Details\nJavaScript callbacks (such as a column formatter) must be wrapped using js() so they are interpreted as executable functions in the browser. Cell data is never evaluated as JavaScript, so a value that happens to look like a js() sentinel is rendered as ordinary text.\nThe full CRUD cycle is observable. TOAST UI Grid itself fires no event when a row is added or removed, so toasteR synthesizes addRow, removeRow and resetData at the moment it makes the change — whether the user asked for it from the row menu or gridAddRow() / gridRemoveRow() / gridResetData() did. A removal reports the row as it was, and an insertion reports the rowKey the browser assigned, which is otherwise unknowable from R. See gridMode() for the full list of events and their fields.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "renderGrid()"
+    ]
+  },
+  {
+    "objectID": "reference/renderGrid.html#value",
+    "href": "reference/renderGrid.html#value",
+    "title": "renderGrid()",
+    "section": "Value",
+    "text": "Value\nA Shiny render function, suitable for assigning to an output slot.",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "renderGrid()"
+    ]
+  },
+  {
+    "objectID": "reference/renderGrid.html#see-also",
+    "href": "reference/renderGrid.html#see-also",
+    "title": "renderGrid()",
+    "section": "See Also",
+    "text": "See Also\ngridOutput(), gridMode(), Column(), js(), gridAddRow()",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "renderGrid()"
+    ]
+  },
+  {
+    "objectID": "reference/renderGrid.html#examples",
+    "href": "reference/renderGrid.html#examples",
+    "title": "renderGrid()",
+    "section": "Examples",
+    "text": "Examples\n## Not run: \nlibrary(shiny)\nlibrary(toasteR)\n\nui &lt;- fluidPage(\n  gridOutput(\"grid\"),\n  verbatimTextOutput(\"evt\")\n)\n\nserver &lt;- function(input, output, session) {\n  output$grid &lt;- renderGrid(head(mtcars), editable = TRUE)\n\n  # Right-click a row to insert or delete one; every change — including the\n  # ones this server makes itself — arrives here.\n  output$evt &lt;- renderPrint(str(input$grid))\n}\n\nshinyApp(ui, server)\n\n## End(Not run)",
+    "crumbs": [
+      "Reference",
+      "Grid",
+      "renderGrid()"
+    ]
+  }
+]

@@ -1,0 +1,93 @@
+---
+title: "Event forms"
+subtitle: "Turning calendar gestures into Shiny modals."
+---
+
+[`calendarMode()`](../reference/calendarMode.html) says what the user may do;
+[`calendarForm()`](../reference/calendarForm.html) turns those gestures into
+Shiny modals.
+
+```r
+server <- function(input, output, session) {
+  output$cal <- renderCalendar(isolate(events), view = "week",
+                               mode = calendarMode("crud"))
+
+  calendarForm(
+    "cal",
+    fields = c(calendarFields(), calendarField("location")),
+    on_create = function(values) { ... },            # form saved on a new event
+    on_update = function(values, event) { ... },     # form saved on an existing one
+    on_delete = function(event) { ... },             # Delete pressed
+    on_move   = function(changes, event) { ... }     # dragged or resized
+  )
+}
+```
+
+## The gestures
+
+- **Drag over empty space** opens a create form, prefilled with the range
+  dragged.
+- **Click an event** opens the same form filled in, with Delete alongside Save.
+- **Drag or resize an event** is applied directly — the gesture *is* the edit.
+  Return `FALSE` from `on_move` to reject it and snap the event back.
+
+::: {.callout-note}
+`calendarForm()` needs nothing in your UI — the modal is built and shown from
+the server — and it never writes to your data. Every path ends in one of your
+handlers, and pushing the result back with
+[`calendarAddEvent()`](../reference/calendarAddEvent.html) and friends stays
+with you.
+:::
+
+## Fields
+
+[`calendarFields()`](../reference/calendarFields.html) gives you title, start,
+end, an all-day switch, a timezone picker and a description. Pass
+`timezone = FALSE` to drop the picker.
+
+Add your own with [`calendarField()`](../reference/calendarField.html), which
+wraps any Shiny input:
+
+```r
+calendarField("room", "Room", ui = selectInput,
+              choices = rooms, value_arg = "selected")
+```
+
+`value_arg` names the argument that carries the current value, because Shiny
+inputs disagree about it — `textInput()` takes `value`, `selectInput()` takes
+`selected`, `checkboxGroupInput()` takes `selected` too. `format` and `parse`
+convert between the field's R value and what the input shows.
+
+There are purpose-built helpers for the awkward cases:
+
+| | |
+|---|---|
+| [`calendarDateTimeField()`](../reference/calendarDateTimeField.html) | a date and a time in one field |
+| [`calendarTimezoneField()`](../reference/calendarTimezoneField.html) | an `OlsonNames()` picker |
+| [`calendarDateTimeInput()`](../reference/calendarDateTimeInput.html) | the raw input, usable outside a form |
+
+## Required fields
+
+`calendarField(..., required = TRUE)` blocks the save until the field has a
+value, and marks it in the modal. `calendarFields()` marks title and start
+required already.
+
+## Handler contracts
+
+| handler | called with | return |
+|---|---|---|
+| `on_create` | `values` — the form, as a named list | ignored |
+| `on_update` | `values`, `event` — the form and the event that was clicked | ignored |
+| `on_delete` | `event` | ignored |
+| `on_move` | `changes`, `event` — what the drag altered, and the event before it | `FALSE` rejects the move |
+
+`on_move` is the only handler whose return value is read. Anything other than
+`FALSE` is taken as acceptance — including the `NULL` a handler that just saved
+to a database returns — so a handler that forgets to return still lets the
+gesture stand. An accepted move is applied on screen with
+[`calendarUpdateEvent()`](../reference/calendarUpdateEvent.html).
+
+::: {.callout-warning}
+A handler left as `NULL` means the gesture is collected and then dropped. That
+is useful while building a form, but it is not what you want in a finished app.
+:::
