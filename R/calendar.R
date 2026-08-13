@@ -21,6 +21,14 @@ calendar_views <- c("month", "week", "day")
 # that arrive without a calendarId get this one, so update/delete still work.
 default_calendar_id <- "1"
 
+# Defaults for the `week` option, which governs both the week and the day view.
+# Upstream opens both with a Milestone/Task panel above the time grid; it is
+# empty for any calendar whose events carry no `category`, and an empty panel
+# costs vertical space the time grid needs. An app that does use those
+# categories asks for the panel back with
+# `options = list(week = list(taskView = TRUE))`.
+calendar_week_defaults <- list(taskView = FALSE)
+
 
 #' Validate a calendar view name
 #'
@@ -301,6 +309,12 @@ calendar_payload <- function(events,
   config <- c(config, tz_option(tz), mode$options, options, .opts, extra)
   config <- config[!duplicated(names(config), fromLast = TRUE)]
 
+  # `week` is merged one level deeper than the rest of the config: setting an
+  # unrelated week option such as `hourStart` should not silently bring the
+  # Milestone/Task panel back.
+  week <- c(calendar_week_defaults, config$week)
+  config$week <- week[!duplicated(names(week), fromLast = TRUE)]
+
   payload <- list(
     options = config,
     events = events_to_list(events),
@@ -352,6 +366,13 @@ calendar_payload <- function(events,
 #' @param options A named list of additional TOAST UI Calendar constructor
 #'   options (e.g. `isReadOnly`, `useDetailPopup`, `week`, `month`, `theme`,
 #'   `template`).
+#'
+#'   toasteR changes one upstream default: the Milestone and Task panel above
+#'   the time grid of the week and day views starts hidden, since it is empty
+#'   unless events carry those categories. Ask for it back with
+#'   `options = list(week = list(taskView = TRUE))`, or for one row only with
+#'   `taskView = "milestone"`. Other `week` options are merged with that
+#'   default rather than replacing it.
 #' @param on A character vector of TOAST UI Calendar event names to forward to
 #'   Shiny as input values. Each fired event sets `input$<outputId>` to a list
 #'   containing an `action` field (the event name) plus the event's own fields,

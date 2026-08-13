@@ -101,6 +101,26 @@ test_that("usage statistics are off by default but can be turned back on", {
   )
 })
 
+test_that("the milestone and task panels are hidden by default", {
+  # The panel sits above the time grid in the week and day views, and is empty
+  # for a calendar that has no milestone or task events.
+  expect_false(cal_payload_of(events_df())$options$week$taskView)
+})
+
+test_that("the task panel can be turned back on", {
+  payload <- cal_payload_of(events_df(), options = list(week = list(taskView = TRUE)))
+  expect_true(payload$options$week$taskView)
+})
+
+test_that("an unrelated week option does not bring the task panel back", {
+  # `week` is merged a level deeper than the rest of the config, so setting
+  # hourStart does not silently discard the taskView default.
+  payload <- cal_payload_of(events_df(), options = list(week = list(hourStart = 8)))
+
+  expect_false(payload$options$week$taskView)
+  expect_identical(payload$options$week$hourStart, 8L)
+})
+
 test_that("Calendar() definitions are flattened into an array", {
   payload <- cal_payload_of(
     events_df(),
