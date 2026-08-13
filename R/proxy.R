@@ -7,8 +7,13 @@
 # rowKey note: TOAST UI Grid identifies each row by a `rowKey` that it assigns
 # automatically. It is NOT a positional index and it does not change when the
 # grid is sorted or filtered. The natural source of a rowKey is a forwarded
-# event, e.g. `input$<id>$rowKey` from an `editingFinish` event. These functions
-# pass `rowKey` through to TOAST UI Grid unchanged.
+# event, e.g. `input$<id>$rowKey` from an `editingFinish` or `addRow` event.
+# These functions pass `rowKey` through to TOAST UI Grid unchanged.
+#
+# Every mutation here reports itself back as an event on `input$<id>` (with
+# `origin = "server"`), for the same reason a user's own row menu does: the
+# server should be able to see the grid's whole history in one place regardless
+# of who caused each change. See gridMode() for the event fields.
 
 
 #' Convert a data.frame to a list of row objects
@@ -27,6 +32,11 @@ rows_to_list <- function(data) {
 #' Appends one or more rows to an existing grid without re-rendering the widget
 #' or modifying the underlying R data. Calls TOAST UI Grid's `appendRow()`
 #' (or `prependRow()` when `at = 0`).
+#'
+#' Each added row comes back as an `addRow` event on `input$<outputId>`,
+#' carrying the `rowKey` the browser assigned. That is the only way to learn it:
+#' rowKeys are generated in the grid, so without the event a row you just
+#' created is one you cannot address.
 #'
 #' @param outputId The output ID of the grid (string).
 #' @param data A `data.frame` (single- or multi-row) or a named list representing
@@ -74,6 +84,11 @@ gridAddRow <- function(outputId, data, at = NULL,
 #' Removes one or more rows by their TOAST UI Grid `rowKey`. Calls TOAST UI
 #' Grid's `removeRow()`.
 #'
+#' Each removal comes back as a `removeRow` event on `input$<outputId>`, with
+#' the row's data as it was immediately before it went — captured first, because
+#' afterwards there is nothing left to read and the server may never have held a
+#' copy. A `rowKey` matching no row removes nothing and reports nothing.
+#'
 #' @param outputId The output ID of the grid (string).
 #' @param rowKey A rowKey, or a vector of rowKeys, identifying the row(s) to
 #'   remove. See the rowKey note in the package docs: these are TOAST UI Grid's
@@ -112,6 +127,14 @@ gridRemoveRow <- function(outputId, rowKey,
 #' efficient than re-rendering the widget when only the data changes. Calls
 #' TOAST UI Grid's `resetData()`.
 #'
+#' Reported afterwards as a `resetData` event on `input$<outputId>` carrying the
+#' new `rowCount`, so an observer folding row events into a server-side copy
+#' knows to start again rather than keep applying deltas to a dataset that no
+#' longer exists.
+#'
+#' Note that the grid assigns fresh rowKeys, so any key held from before this
+#' call is stale.
+#'
 #' @param outputId The output ID of the grid (string).
 #' @param data A `data.frame` with the new data.
 #' @param session The Shiny session. Defaults to
@@ -149,6 +172,11 @@ gridResetData <- function(outputId, data,
 #' Sets the value of one cell, identified by its `rowKey` and column `name`.
 #' Useful for correcting or reverting a value after validating an edit. Calls
 #' TOAST UI Grid's `setValue()`.
+#'
+#' This one needs no synthetic event: TOAST UI Grid fires its own `afterChange`
+#' for a programmatic `setValue`, with its `origin` field set to `"cell"`. Guard
+#' on that if a validating observer would otherwise react to its own correction
+#' and loop.
 #'
 #' @param outputId The output ID of the grid (string).
 #' @param rowKey The TOAST UI Grid rowKey of the target cell (typically obtained

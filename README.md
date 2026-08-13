@@ -18,9 +18,11 @@ the full TOAST UI Grid API whenever you need it, without fighting the wrapper.
 - Sorting, filtering, and formatting via the native Grid API
 - In-place CRUD (`add` / `remove` / `reset` / `setValue` / `getData`) with no
   full re-render
+- **The whole CRUD cycle is observable** — adds and deletes report themselves to
+  Shiny, whether the user or the server caused them
 - Raw JavaScript callbacks from R with [`js()`]
-- Editing modes and modal event forms: `calendarMode()`, `calendarForm()`,
-  `calendarField()`
+- Editing modes and modal event forms: `gridMode()`, `calendarMode()`,
+  `calendarForm()`, `calendarField()`
 - A calendar with the same shape: `calendarOutput()` / `renderCalendar()`, R
   `Date`/`POSIXct` columns handled for you, and in-place event CRUD
 - No build step — TOAST UI assets are loaded from CDN at pinned, tested versions
@@ -53,7 +55,9 @@ shinyApp(ui, server)
 ```
 
 Edit a cell and the change arrives in `input$grid` as a list with `action`
-(`"editingFinish"`), `rowKey`, `columnName`, and `value`.
+(`"editingFinish"`), `rowKey`, `columnName`, and `value`. Right-click a row to
+insert or delete one, and that arrives on the same input with `action` set to
+`"addRow"` or `"removeRow"`.
 
 ## Custom columns
 
@@ -93,6 +97,63 @@ observeEvent(input$save,   gridGetData("grid"))  # -> input$grid_data
 > positional index. Read the `rowKey` from a forwarded event
 > (`input$grid$rowKey`) and pass that same value back to `gridRemoveRow()` /
 > `gridSetValue()`.
+
+## Every change reports itself
+
+TOAST UI Grid's event bus covers cells, selection and paging — it fires
+**nothing at all** when a row is added or removed. So toasteR synthesizes those
+events itself, at the moment it makes the change:
+
+| `action` | fired when | carries |
+| --- | --- | --- |
+| `addRow` | a row was inserted | `rowKey`, `index`, `row`, `origin` |
+| `removeRow` | a row was deleted | `rowKey`, `index`, `row`, `origin` |
+| `resetData` | the dataset was replaced | `rowCount`, `origin` |
+| `editingFinish` | a cell edit ended | `rowKey`, `columnName`, `value` |
+| `afterChange` | cells changed, incl. paste | `changes`, `origin` (`"cell"`/`"paste"`/`"delete"`) |
+
+They arrive the same way whichever side caused the change — a right-click
+delete and a `gridRemoveRow()` call are the same event, differing only in
+`origin` (`"user"` or `"server"`). Two things this buys you that were previously
+unreachable from R:
+
+```r
+observeEvent(input$grid, {
+  ev <- input$grid
+
+  # The rowKey is assigned in the browser. Without this event, a row you just
+  # created is one you have no way to address.
+  if (ev$action == "addRow")    rv$keys <- c(rv$keys, ev$rowKey)
+
+  # `row` is the row as it was, captured before the removal — the server may
+  # never have held a copy of it.
+  if (ev$action == "removeRow") message("dropped: ", ev$row$name)
+})
+```
+
+> **Watch for loops.** Both origins are reported, so an observer that answers
+> `input$grid` with a proxy call will hear its own answer. Guard on
+> `ev$origin == "user"` when that matters.
+
+### `gridMode()` — what users may do
+
+`gridMode()` says which row actions the grid offers and, as a consequence,
+which events reach Shiny. The two halves are deliberately inseparable: a delete
+item that reports nothing leaves the server serving rows that are already gone.
+
+```r
+output$grid <- renderGrid(df, mode = gridMode("crud"))      # the default
+
+gridMode("edit")                          # cells editable, row set is the server's
+gridMode("readonly")                      # a display grid; nothing forwarded
+gridMode("crud", delete = FALSE)          # rows may be added but never deleted
+gridMode("crud", menu = FALSE)            # keep the events, drop the right-click menu
+gridMode("crud", labels = c(delete = "Remove this person"))
+```
+
+The `create` and `delete` actions appear as a right-click row menu, built with
+TOAST UI Grid's own `contextMenu`. Supply a `contextMenu` of your own through
+`options` and it wins outright.
 
 ## Calendar
 

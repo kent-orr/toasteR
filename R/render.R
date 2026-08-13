@@ -69,12 +69,16 @@ grid_payload <- function(data,
                          editable = TRUE,
                          autoColumns = TRUE,
                          options = list(),
-                         events = "editingFinish",
+                         events = NULL,
                          theme = NULL,
+                         mode = gridMode("crud"),
                          extra = list(),
                          .opts = list()) {
   if (!is.data.frame(data)) {
     stop("renderGrid() expression must return a data.frame", call. = FALSE)
+  }
+  if (!is.null(mode) && !inherits(mode, "toasteR_grid_mode")) {
+    stop("mode must be a gridMode() object, or NULL", call. = FALSE)
   }
 
   config <- list(data = rows_to_list(data))
@@ -91,16 +95,23 @@ grid_payload <- function(data,
     }))
   }
 
-  # Merge with precedence ... > .opts > options > base config. Drop earlier
-  # duplicate names so the highest-precedence value wins (and no duplicate JSON
-  # keys are emitted).
-  config <- c(config, options, .opts, extra)
+  # Merge with precedence ... > .opts > options > mode > base config. Drop
+  # earlier duplicate names so the highest-precedence value wins (and no
+  # duplicate JSON keys are emitted).
+  config <- c(config, mode$options, options, .opts, extra)
   config <- config[!duplicated(names(config), fromLast = TRUE)]
+
+  # The mode's events are the ones its affordances depend on, so they are added
+  # rather than chosen between: a grid that offers a delete item always reports
+  # the delete. `events` asks for anything extra on top.
+  forwarded <- unique(c(mode$on, events))
+  if (length(forwarded) == 0) forwarded <- NULL
 
   payload <- list(
     options = config,
-    events = events,
-    theme = theme
+    events = forwarded,
+    theme = theme,
+    actions = mode$actions
   )
 
   jsonlite::toJSON(payload, auto_unbox = TRUE, null = "null")
@@ -136,14 +147,19 @@ grid_payload <- function(data,
 #'   `bodyHeight`, `rowHeaders`, `pageOptions`, `columnOptions`). Merged into the
 #'   grid constructor config. See
 #'   \url{https://nhn.github.io/tui.grid/latest/Grid}.
-#' @param events A character vector of TOAST UI Grid event names to forward to
-#'   Shiny as input values (e.g. `"editingFinish"`, `"afterChange"`, `"click"`,
-#'   `"check"`). Each fired event sets `input$<outputId>` to a list containing an
-#'   `action` field (the event name) plus the event's own fields. Defaults to
-#'   `"editingFinish"` so cell edits are reported out of the box. Pass `NULL` to
-#'   forward nothing.
+#' @param events A character vector of event names to forward to Shiny *in
+#'   addition* to the ones `mode` already implies (e.g. `"click"`, `"check"`,
+#'   `"sort"`, `"selection"`). Each fired event sets `input$<outputId>` to a list
+#'   containing an `action` field (the event name) plus the event's own fields.
+#'   Defaults to `NULL`, i.e. exactly what the mode forwards. To forward nothing
+#'   at all, use `mode = gridMode("readonly")`.
 #' @param theme Optional TOAST UI Grid preset theme name applied via
 #'   `Grid.applyTheme()`: one of `"default"`, `"striped"`, or `"clean"`.
+#' @param mode A [gridMode()] object saying what the grid's users may do —
+#'   insert rows, delete rows, edit cells — and, as a consequence, which events
+#'   reach Shiny. Defaults to `gridMode("crud")`: the full cycle, with a
+#'   right-click row menu and every change reported. Pass `NULL` to opt out of
+#'   modes entirely and drive `events` by hand.
 #' @param ... Additional named elements merged into the grid config. Later
 #'   arguments override matching keys from `options`/`.opts`.
 #' @param .opts A named list of additional grid config entries, useful for
@@ -159,6 +175,14 @@ grid_payload <- function(data,
 #' *data* is never evaluated as JavaScript, so a value that happens to look like
 #' a `js()` sentinel is rendered as ordinary text.
 #'
+#' **The full CRUD cycle is observable.** TOAST UI Grid itself fires no event
+#' when a row is added or removed, so toasteR synthesizes `addRow`, `removeRow`
+#' and `resetData` at the moment it makes the change — whether the user asked
+#' for it from the row menu or [gridAddRow()] / [gridRemoveRow()] /
+#' [gridResetData()] did. A removal reports the row as it was, and an insertion
+#' reports the `rowKey` the browser assigned, which is otherwise unknowable from
+#' R. See [gridMode()] for the full list of events and their fields.
+#'
 #' @return A Shiny render function, suitable for assigning to an output slot.
 #'
 #' @examples
@@ -173,13 +197,16 @@ grid_payload <- function(data,
 #'
 #' server <- function(input, output, session) {
 #'   output$grid <- renderGrid(head(mtcars), editable = TRUE)
+#'
+#'   # Right-click a row to insert or delete one; every change — including the
+#'   # ones this server makes itself — arrives here.
 #'   output$evt <- renderPrint(str(input$grid))
 #' }
 #'
 #' shinyApp(ui, server)
 #' }
 #'
-#' @seealso [gridOutput()], [Column()], [js()], [gridAddRow()]
+#' @seealso [gridOutput()], [gridMode()], [Column()], [js()], [gridAddRow()]
 #' @export
 renderGrid <- function(
     expr,
@@ -187,8 +214,9 @@ renderGrid <- function(
     editable = TRUE,
     autoColumns = TRUE,
     options = list(),
-    events = "editingFinish",
+    events = NULL,
     theme = NULL,
+    mode = gridMode("crud"),
     ...,
     .opts = list(),
     env = parent.frame(),
@@ -212,6 +240,7 @@ renderGrid <- function(
         options = options,
         events = events,
         theme = theme,
+        mode = mode,
         extra = extra,
         .opts = .opts
       )

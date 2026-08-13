@@ -4,9 +4,9 @@
 one question: how well suited is toasteR, today, for making table editing in Shiny
 intuitive and stable for R-native users?*
 
-*Update: the seven bugs below have since been fixed with regression tests. The findings
-are kept as written — the "Fixed" notes record what changed. The architectural gaps
-(section "Architectural gaps") are still open and are the substance of the answer.*
+*Update: the seven bugs below have since been fixed with regression tests, and gap D has
+since been closed. The findings are kept as written — the "Fixed" notes record what
+changed. Gaps A, B, C, E, F and G are still open and are the substance of the answer.*
 
 ## Verdict
 
@@ -232,6 +232,24 @@ a change. For an editing-first package, default to `afterChange` (or both), and
 consider per-event inputs (`input$grid_editingFinish`) instead of multiplexing through
 one input with an `action` discriminator.
 
+**Fixed, and the gap turned out to be wider than "paste".** Checking the shipped bundle
+settled it: `tui-grid.js` triggers 34 events, and none of them fire when a row is added
+or removed. Deletes were not merely under-reported, they were unreportable — the browser
+dropped a row and the server had no way to find out. `addRow`, `removeRow` and
+`resetData` are now synthesized by the binding at the moment it makes the change, and
+carry what R cannot otherwise get: the browser-assigned `rowKey` of a new row, and the
+data of a removed one, snapshotted before it goes.
+
+`gridMode()` binds each action to the event that reports it, on the calendar's
+precedent — an affordance and its event are two halves of one feature, and `"crud"`
+(the default) forwards `editingFinish`, `afterChange`, `addRow`, `removeRow` and
+`resetData`. `mode` also gives users their own row CRUD, as a right-click menu, so the
+cycle is no longer server-only; `origin` distinguishes `"user"` from `"server"`.
+
+Per-event inputs are still not offered — one input with an `action` discriminator turned
+out to be the right shape once row events joined cell events, since a single observer
+folding the whole cycle into a server-side copy is the pattern gap B wants.
+
 ### E. No validation story
 
 tui.grid has a rich column `validation` option (required, dataType, min/max, regExp,
@@ -277,8 +295,9 @@ assert that broken config serializes correctly.
    coerce event values. *(gap A — the top R-native complaint)*
 4. **One blessed sync pattern + helper** folding edit events into a server-side
    data.frame; rewrite the demo around it. *(gap B — the "stable" in the question)*
-5. **Default events to include `afterChange`**; add key-column support for
-   rowKey↔row mapping. *(gaps C, D)*
+5. ~~**Default events to include `afterChange`**~~ *(gap D — done, along with the row
+   lifecycle events the grid never had)*; add key-column support for rowKey↔row
+   mapping. *(gap C)*
 6. **Vendor grid assets as a pinned `htmlDependency`** (dedup, offline, reproducible).
 7. **Surface `validation` in `Column()`**; type-aware auto-columns. *(gaps E, F)*
 8. **Add one shinytest2 smoke test** exercising a real edit, plus `testServer()` tests

@@ -9,6 +9,62 @@ test_that("the shipped example app parses", {
   expect_silent(parse(example_app_path()))
 })
 
+test_that("a removed row is reported with the row it took away", {
+  # The grid tab's reason for existing: TOAST UI Grid fires nothing when a row
+  # goes, so a delete that reaches the server at all is toasteR's doing.
+  app <- dirname(example_app_path())
+
+  shiny::testServer(app, {
+    session$setInputs(grid = list(
+      action = "removeRow",
+      rowKey = 2,
+      index  = 2,
+      row    = list(rowKey = 2, name = "Grace", role = "Admiral", score = 99),
+      origin = "user"
+    ))
+
+    expect_match(rv$log[1], "removeRow")
+    expect_match(rv$log[1], "key=2")
+    expect_match(rv$log[1], "Grace, Admiral, 99")
+    expect_match(rv$log[1], "by user")
+  })
+})
+
+test_that("an inserted row's rowKey becomes the removal target", {
+  # rowKeys are assigned in the browser. Without the addRow event the server
+  # could not address the row it had just asked for.
+  app <- dirname(example_app_path())
+
+  shiny::testServer(app, {
+    session$setInputs(grid = list(
+      action = "addRow",
+      rowKey = 7,
+      index  = 4,
+      row    = list(rowKey = 7, name = "New Person", role = "TBD", score = 0),
+      origin = "server"
+    ))
+
+    expect_identical(rv$last_key, 7)
+    expect_match(rv$log[1], "addRow")
+    expect_match(rv$log[1], "New Person")
+  })
+})
+
+test_that("every arm of the cycle lands in one log, told apart by action", {
+  app <- dirname(example_app_path())
+
+  shiny::testServer(app, {
+    session$setInputs(grid = list(
+      action = "editingFinish", rowKey = 0, columnName = "score", value = 92
+    ))
+    session$setInputs(grid = list(action = "resetData", rowCount = 4, origin = "server"))
+
+    expect_match(rv$log[1], "resetData\\s+4 rows")
+    expect_match(rv$log[2], "editingFinish")
+    expect_match(rv$log[2], "score = 92")
+  })
+})
+
 test_that("a drag opens a form, and only saving it creates the event", {
   # The demo is the reference for the sync pattern: a gesture is a proposal,
   # the form confirms it, and only then does the R data.frame change.
@@ -151,6 +207,7 @@ test_that("the example app is multi-tab, with a grid tab and a calendar tab", {
 test_that("the demo shows the mode and form layer, not a hand-rolled one", {
   src <- paste(readLines(example_app_path()), collapse = "\n")
 
+  expect_match(src, "gridMode\\(")
   expect_match(src, "calendarMode\\(")
   expect_match(src, "calendarForm\\(")
   expect_match(src, "on_create")

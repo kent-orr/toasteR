@@ -33,10 +33,62 @@ test_that("explicit Column() definitions are flattened into an array", {
   expect_identical(payload$options$columns[[2]]$editor, "number")
 })
 
-test_that("events default to editingFinish and theme passes through", {
+test_that("events default to the full CRUD cycle, and theme passes through", {
   payload <- payload_of(data.frame(a = 1), theme = "striped")
-  expect_identical(payload$events, "editingFinish")
+  expect_setequal(
+    unlist(payload$events),
+    c("editingFinish", "afterChange", "addRow", "removeRow", "resetData")
+  )
   expect_identical(payload$theme, "striped")
+})
+
+test_that("the mode's row actions are carried in the payload", {
+  actions <- payload_of(data.frame(a = 1))$actions
+  expect_true(actions$create)
+  expect_true(actions$remove)
+  expect_true(actions$menu)
+  expect_identical(actions$labels$remove, "Delete row")
+})
+
+test_that("events are added to the mode's, not chosen instead of them", {
+  # A grid that offers a delete item must report the delete, whatever else the
+  # app asked to hear about.
+  payload <- payload_of(data.frame(a = 1), events = "click")
+  expect_true("click" %in% unlist(payload$events))
+  expect_true("removeRow" %in% unlist(payload$events))
+})
+
+test_that("a readonly mode forwards nothing and offers no row actions", {
+  payload <- payload_of(data.frame(a = 1), mode = gridMode("readonly"))
+  expect_null(payload$events)
+  expect_false(payload$actions$create)
+  expect_false(payload$actions$remove)
+})
+
+test_that("mode = NULL leaves events entirely to the caller", {
+  payload <- payload_of(data.frame(a = 1), mode = NULL, events = "click")
+  expect_identical(payload$events, "click")
+  expect_null(payload$actions)
+
+  expect_null(payload_of(data.frame(a = 1), mode = NULL)$events)
+})
+
+test_that("grid_payload() rejects a mode that is not a gridMode()", {
+  expect_error(
+    grid_payload(data.frame(a = 1), mode = list(on = "click")),
+    "gridMode"
+  )
+})
+
+test_that("mode options are merged, and overridden by options and ...", {
+  payload <- payload_of(
+    data.frame(a = 1),
+    mode = gridMode("crud", options = list(rowHeight = 10, draggable = TRUE)),
+    options = list(rowHeight = 20),
+    extra = list(rowHeight = 30)
+  )
+  expect_identical(payload$options$rowHeight, 30L)
+  expect_true(payload$options$draggable)
 })
 
 test_that("js() sentinels survive serialization inside a column formatter", {

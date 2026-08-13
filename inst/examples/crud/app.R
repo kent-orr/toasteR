@@ -23,6 +23,16 @@ initial_data <- function() {
   )
 }
 
+# A forwarded row arrives as a named list of cell values, with the grid's own
+# rowKey alongside them. Squash it to one line for the log.
+describe_row <- function(row) {
+  if (is.null(row)) return("")
+  row <- row[setdiff(names(row), "rowKey")]
+  paste(vapply(row, function(v) {
+    if (is.null(v) || length(v) == 0) "NA" else format(v)
+  }, character(1)), collapse = ", ")
+}
+
 grid_tab <- tabPanel(
   "Grid",
   sidebarLayout(
@@ -30,18 +40,33 @@ grid_tab <- tabPanel(
       width = 3,
       actionButton("add",    "Add row",     class = "btn-primary", width = "100%"),
       br(), br(),
-      actionButton("remove", "Remove last edited row", width = "100%"),
+      actionButton("remove", "Remove last touched row", width = "100%"),
       br(), br(),
       actionButton("reset",  "Reset data",  width = "100%"),
       br(), br(),
       actionButton("get",    "Get data",    width = "100%"),
-      helpText("Edit a cell to see the event below. Remove uses the rowKey",
-               "from the most recent edit event.")
+      helpText(
+        "Right-click any row to insert or delete one. The buttons above do the",
+        "same from the server; remove uses the rowKey from the last event."
+      ),
+      helpText(
+        "Either way the change reports itself. TOAST UI Grid fires nothing at",
+        "all when a row is added or removed, so", tags$code("gridMode()"),
+        "has toasteR synthesize the event as it makes the change — which is",
+        "what puts every arm of the CRUD cycle in the log below."
+      ),
+      helpText(
+        "A delete carries the row as it was; an insert carries the rowKey the",
+        "browser assigned, which the server has no other way to learn.",
+        tags$code("origin"), "says who asked."
+      )
     ),
     mainPanel(
       width = 9,
       gridOutput("grid", height = "320px"),
-      tags$h4("Last grid event (input$grid)"),
+      tags$h4("Every change, as it arrives (input$grid)"),
+      verbatimTextOutput("log"),
+      tags$h4("Last event in full"),
       verbatimTextOutput("evt"),
       tags$h4("Fetched data (input$grid_data)"),
       verbatimTextOutput("fetched")
@@ -130,22 +155,52 @@ server <- function(input, output, session) {
 
   # --- Grid ------------------------------------------------------------------
 
-  rv <- reactiveValues(data = initial_data(), last_key = NULL)
+  rv <- reactiveValues(data = initial_data(), last_key = NULL, log = character())
 
+  # Rendered once from a snapshot: every later change is a proxy call or a
+  # gesture, so the grid is never torn down and rebuilt underneath the user.
   output$grid <- renderGrid(
-    rv$data,
+    isolate(rv$data),
     columns = c(
       Column("Name",  "name",  editor = "text"),
       Column("Role",  "role",  editor = "text"),
       Column("Score", "score", editor = "number", sortable = TRUE)
-    )
+    ),
+    # The default. Spelled out here because it is the point of this tab: users
+    # may insert and delete rows, and every arm of that reaches the server.
+    mode = gridMode("crud")
   )
 
-  # Track the rowKey of the most recent edit so "remove" has a target.
+  # One line per change, whoever caused it. This is the whole CRUD cycle in a
+  # single input: create, update and delete all arrive on input$grid, told apart
+  # by `action`.
   observeEvent(input$grid, {
-    if (!is.null(input$grid$rowKey)) rv$last_key <- input$grid$rowKey
+    ev <- input$grid
+
+    # Any event that names a row gives "remove" something to aim at — including
+    # an insert, whose key the server could not otherwise guess.
+    if (!is.null(ev$rowKey)) rv$last_key <- ev$rowKey
+
+    line <- switch(
+      ev$action,
+      addRow    = sprintf("addRow        key=%s at %s  [%s]  by %s",
+                          ev$rowKey, ev$index, describe_row(ev$row), ev$origin),
+      removeRow = sprintf("removeRow     key=%s at %s  [%s]  by %s",
+                          ev$rowKey, ev$index, describe_row(ev$row), ev$origin),
+      resetData = sprintf("resetData     %s rows  by %s", ev$rowCount, ev$origin),
+      editingFinish = sprintf("editingFinish key=%s  %s = %s",
+                              ev$rowKey, ev$columnName, format(ev$value)),
+      # `origin` here is TOAST UI Grid's own field, and a different question:
+      # not who asked, but how the cells changed.
+      afterChange = sprintf("afterChange   %s cell(s), origin %s",
+                            length(ev$changes), ev$origin),
+      ev$action
+    )
+
+    rv$log <- c(line, head(rv$log, 30L))
   })
 
+  output$log <- renderText(paste(rv$log, collapse = "\n"))
   output$evt <- renderPrint(str(input$grid))
   output$fetched <- renderPrint(str(input$grid_data))
 
