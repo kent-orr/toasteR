@@ -4,7 +4,12 @@
 \alias{grid_source}
 \title{TOAST UI Grid HTML dependencies}
 \usage{
-grid_source(version = grid_version_default, theme = NULL, datePicker = TRUE)
+grid_source(
+  version = grid_version_default,
+  theme = NULL,
+  datePicker = TRUE,
+  pagination = TRUE
+)
 }
 \arguments{
 \item{version}{The TOAST UI Grid version to load from the CDN. Defaults to a
@@ -23,6 +28,13 @@ time picker beneath it), which \code{editor = "datePicker"} needs in order to
 work at all — the Grid bundle expects \code{tui.DatePicker} to already exist.
 Defaults to \code{TRUE}; set \code{FALSE} to skip the extra requests if you never use
 a date editor.}
+
+\item{pagination}{Logical. Whether to load the TOAST UI pagination widget,
+which the Grid's \code{pageOptions} needs in order to work at all — the Grid
+bundle expects \code{tui.Pagination} to already exist, and a paged grid built
+without it throws partway through mounting rather than falling back to an
+unpaged one. Defaults to \code{TRUE}; set \code{FALSE} to skip the extra requests if
+you never page a grid.}
 }
 \value{
 An \code{\link[htmltools:tagList]{htmltools::tagList()}} of HTML dependencies.

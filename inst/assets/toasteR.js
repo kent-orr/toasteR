@@ -460,8 +460,14 @@
         /* ignore */
       }
       delete toasterGrids[el.id];
-      el.innerHTML = "";
     }
+
+    // Clear unconditionally, registry entry or not. A constructor that threw
+    // after mounting — which is what tui.grid does when an external it expects
+    // on the global is missing — leaves a half-built grid on the element and
+    // nothing registered. Clearing only when an entry exists let that wreckage
+    // survive, so the next render stacked a second grid beside it.
+    el.innerHTML = "";
 
     var options = payload.options || {};
     var config = {};
@@ -488,7 +494,22 @@
       };
     }
 
-    entry.grid = new GridCtor(config);
+    // A build that fails is reported rather than swallowed: the alternative is
+    // a page that looks merely empty while every proxy call quietly warns that
+    // it cannot find the grid.
+    try {
+      entry.grid = new GridCtor(config);
+    } catch (e) {
+      el.innerHTML = "";
+      console.error(
+        "toasteR: failed to build the grid for '" + el.id + "'. " +
+          "A paged grid needs tui.Pagination, and an Excel export needs XLSX; " +
+          "both are externals of the Grid bundle rather than part of it.",
+        e
+      );
+      return;
+    }
+
     toasterGrids[el.id] = entry;
 
     // Forward the grid's own events. toasteR's synthetic ones are emitted by

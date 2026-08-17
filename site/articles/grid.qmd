@@ -167,3 +167,11 @@ toasteR needing an argument for it.
 Assets come from CDN at pinned, tested versions.
 [`grid_source()`](../reference/grid_source.html) builds the dependency, and
 `gridOutput("grid", version = "4.21.22")` overrides the pin.
+
+Two of those assets are *externals* of the Grid bundle rather than parts of it:
+the Grid's UMD factory is handed `tui.DatePicker` and `tui.Pagination` off the
+global at load time. `grid_source()` loads both by default, which is what makes
+`editor = "datePicker"` and `pageOptions` work; `datePicker = FALSE` and
+`pagination = FALSE` skip the requests for an app that uses neither. A paged
+grid built without the pagination script does not fall back to an unpaged one —
+the constructor throws partway through mounting.

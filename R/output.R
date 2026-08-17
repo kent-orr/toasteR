@@ -4,6 +4,7 @@
 grid_version_default <- "4.21.22"
 date_picker_version <- "4.3.3"
 time_picker_version <- "2.1.6"
+pagination_version <- "3.4.1"
 
 
 #' Build the CDN base URL for a TOAST UI asset
@@ -71,6 +72,31 @@ date_picker_deps <- function() {
 }
 
 
+#' The TOAST UI pagination widget the Grid's `pageOptions` stands on
+#'
+#' Pagination is an *external* of the Grid's UMD bundle, not part of it: the
+#' factory is handed `root.tui.Pagination` at load time, the same way it is
+#' handed `root.tui.DatePicker`. Without this script, a grid configured with
+#' `pageOptions` does not merely render unpaged — the constructor throws partway
+#' through mounting, leaving a half-built grid on the page and nothing for the
+#' binding to register or the proxy functions to find.
+#'
+#' @return A list of one [htmltools::htmlDependency()].
+#' @keywords internal
+#' @noRd
+pagination_deps <- function() {
+  list(
+    htmltools::htmlDependency(
+      name = "tui-pagination",
+      version = dep_version(pagination_version),
+      src = c(href = tui_cdn_base("tui.pagination", pagination_version)),
+      script = "tui-pagination.js",
+      stylesheet = "tui-pagination.css"
+    )
+  )
+}
+
+
 #' TOAST UI Grid HTML dependencies
 #'
 #' @description
@@ -96,14 +122,22 @@ date_picker_deps <- function() {
 #'   work at all — the Grid bundle expects `tui.DatePicker` to already exist.
 #'   Defaults to `TRUE`; set `FALSE` to skip the extra requests if you never use
 #'   a date editor.
+#' @param pagination Logical. Whether to load the TOAST UI pagination widget,
+#'   which the Grid's `pageOptions` needs in order to work at all — the Grid
+#'   bundle expects `tui.Pagination` to already exist, and a paged grid built
+#'   without it throws partway through mounting rather than falling back to an
+#'   unpaged one. Defaults to `TRUE`; set `FALSE` to skip the extra requests if
+#'   you never page a grid.
 #'
 #' @return An [htmltools::tagList()] of HTML dependencies.
 #' @seealso [gridOutput()]
 #' @export
 grid_source <- function(version = grid_version_default, theme = NULL,
-                        datePicker = TRUE) {
-  # The pickers come first: tui-grid.js reads tui.DatePicker as it loads.
+                        datePicker = TRUE, pagination = TRUE) {
+  # The externals come first: tui-grid.js reads tui.DatePicker and
+  # tui.Pagination off the global at load time, not on demand.
   deps <- if (isTRUE(datePicker)) date_picker_deps() else list()
+  if (isTRUE(pagination)) deps <- c(deps, pagination_deps())
 
   deps <- c(deps, list(
     htmltools::htmlDependency(

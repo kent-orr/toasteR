@@ -53,6 +53,39 @@ test_that("the date picker ships its JavaScript, ahead of the grid bundle", {
   expect_true(match("tui-date-picker", names) < match("tui-grid", names))
 })
 
+test_that("the pagination bundle is loaded, ahead of the grid bundle", {
+  # Regression: tui-grid's UMD factory is handed `root.tui.Pagination` at load
+  # time — pagination is an *external*, not part of the bundle. Without it,
+  # `pageOptions` made the Grid constructor throw partway through mounting,
+  # which left an orphaned half-grid in the DOM and no entry in the binding's
+  # registry: the next render stacked a second grid on top of the wreckage and
+  # every proxy call reported "no grid found".
+  deps <- grid_source()
+  names <- vapply(deps, function(d) d$name, character(1))
+
+  expect_true("tui-pagination" %in% names)
+  pg <- deps[[match("tui-pagination", names)]]
+  expect_match(pg$script, "\\.js$")
+  expect_match(pg$stylesheet, "\\.css$")
+
+  expect_true(match("tui-pagination", names) < match("tui-grid", names))
+})
+
+test_that("pagination is opt-out, like the date picker", {
+  has_pg <- function(x) {
+    "tui-pagination" %in% vapply(x, function(d) d$name, character(1))
+  }
+  expect_true(has_pg(grid_source()))
+  expect_false(has_pg(grid_source(pagination = FALSE)))
+})
+
+test_that("the pinned upstream versions are versions, not 'latest'", {
+  for (v in c(grid_version_default, date_picker_version, time_picker_version,
+              pagination_version)) {
+    expect_match(v, "^[0-9]+\\.[0-9]+\\.[0-9]+$")
+  }
+})
+
 test_that("two grids on one page load the Grid bundle once", {
   # Regression: raw <script>/<link> tags were emitted per gridOutput() call, so
   # a page with two grids re-executed the whole bundle.

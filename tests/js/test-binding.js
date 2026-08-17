@@ -316,6 +316,75 @@ test("re-rendering destroys the previous grid instance", () => {
   assert.ok(state.grids[0].destroyed, "the stale grid should be torn down");
 });
 
+test("a grid that fails to build leaves no DOM for the next render to stack on", () => {
+  // Regression: the teardown was reached only through the registry, so a
+  // constructor that threw after mounting (tui.grid does this when an external
+  // like tui.Pagination is missing) left an orphaned half-grid on the element
+  // and nothing registered. The next render found no entry, skipped the
+  // teardown, and appended a second grid beside the wreckage — while every
+  // proxy call reported "no grid found".
+  const state = loadBinding();
+  const el = fakeElement("div");
+  el.id = "grid";
+  const payload = {
+    options: { data: [{ a: 1 }], columns: [{ name: "a" }] },
+    events: null
+  };
+
+  const RealGrid = state.sandbox.tui.Grid;
+  state.sandbox.tui.Grid = function () {
+    el.innerHTML = "<half-built-grid>"; // mounted, then blew up
+    throw new Error("boom");
+  };
+  state.binding.renderValue(el, JSON.stringify(payload));
+
+  assert.equal(el.innerHTML, "", "a failed build must not leave its DOM behind");
+  assert.ok(
+    state.warnings.some((w) => w.includes("boom")),
+    "the failure should be reported, not swallowed"
+  );
+
+  state.sandbox.tui.Grid = RealGrid;
+  state.binding.renderValue(el, JSON.stringify(payload));
+  assert.equal(state.grids.length, 1, "exactly one grid should survive");
+});
+
+test("an element is cleared even when nothing is registered for it", () => {
+  const state = loadBinding();
+  const el = fakeElement("div");
+  el.id = "grid";
+  el.innerHTML = "<orphan>";
+
+  state.binding.renderValue(
+    el,
+    JSON.stringify({
+      options: { data: [{ a: 1 }], columns: [{ name: "a" }] },
+      events: null
+    })
+  );
+
+  assert.equal(el.innerHTML, "");
+});
+
+test("a rebuilt grid is the one the proxy handlers reach", () => {
+  const state = loadBinding();
+  const el = fakeElement("div");
+  el.id = "grid";
+  const payload = {
+    options: { data: [{ a: 1 }], columns: [{ name: "a" }] },
+    events: ["addRow"]
+  };
+
+  state.binding.renderValue(el, JSON.stringify(payload));
+  state.binding.renderValue(el, JSON.stringify(payload));
+
+  state.handlers["toaster-grid-add-row"]({ id: "grid", data: [{ a: 2 }] });
+
+  assert.equal(state.grids.length, 2);
+  assert.equal(state.grids[0].getRowCount(), 1, "the stale grid must not move");
+  assert.equal(state.grids[1].getRowCount(), 2, "the live grid takes the row");
+});
+
 test("requested events are forwarded to Shiny with event priority", () => {
   const state = loadBinding();
   const grid = render(state, {
