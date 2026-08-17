@@ -4,6 +4,15 @@ example_app_path <- function() {
   path
 }
 
+# The app's top-level definitions live in the app environment, which is a parent
+# of the server function and so out of reach of testServer()'s data mask.
+# Sourcing the file gives the tests the column and option builders directly.
+example_app_env <- function() {
+  env <- new.env(parent = globalenv())
+  sys.source(example_app_path(), envir = env, keep.source = FALSE)
+  env
+}
+
 test_that("the shipped example app parses", {
   # The demo is the package's front door; a syntax error in it is a shipped bug.
   expect_silent(parse(example_app_path()))
@@ -215,4 +224,175 @@ test_that("the demo shows the mode and form layer, not a hand-rolled one", {
   # A custom field alongside the defaults is the point of calendarField().
   expect_match(src, "calendarFields\\(\\)")
   expect_match(src, "calendarField\\(")
+})
+
+
+# --- The grid tab is the package's feature tour -------------------------------
+#
+# The demo doubles as the reference for "what can this thing do", so these tests
+# guard its breadth: an editor, an option or an event that quietly falls out of
+# the demo stops being discoverable, whatever the reference pages say.
+
+test_that("the demo has a column for every editor toasteR offers", {
+  cols <- example_app_env()$grid_columns()
+
+  editors <- vapply(cols, function(col) {
+    editor <- col$editor
+    if (is.null(editor)) "" else if (is.character(editor)) editor else as.character(editor$type)
+  }, character(1))
+
+  for (want in c("text", "number", "select", "radio", "checkbox",
+                 "datePicker", "password")) {
+    expect_true(want %in% editors, info = want)
+  }
+})
+
+test_that("the demo exercises the rest of the Column() surface", {
+  cols <- example_app_env()$grid_columns()
+  used <- unique(unlist(lapply(cols, names)))
+
+  for (want in c("sortable", "sortingType", "filter", "formatter", "align",
+                 "width", "hidden", "resizable")) {
+    expect_true(want %in% used, info = want)
+  }
+
+  # A formatter is only a formatter once js() has marked it executable.
+  formatters <- Filter(Negate(is.null), lapply(cols, `[[`, "formatter"))
+  expect_gt(length(formatters), 0)
+  expect_true(all(vapply(formatters, inherits, logical(1), "toasteR_js")))
+})
+
+test_that("the demo turns on the grid-level options worth seeing", {
+  env  <- example_app_env()
+  opts <- env$grid_options()
+
+  for (want in c("rowHeaders", "columnOptions", "header", "pageOptions",
+                 "summary", "copyOptions", "selectionUnit", "editingEvent")) {
+    expect_true(want %in% names(opts), info = want)
+  }
+
+  # A checkbox row header is what makes check/uncheck reachable at all.
+  expect_true("checkbox" %in% unlist(opts$rowHeaders))
+  # A frozen border must not split a complex header group.
+  expect_length(opts$header$complexColumns, 2L)
+  expect_equal(
+    opts$columnOptions$frozenCount,
+    length(opts$header$complexColumns[[1]]$childNames)
+  )
+  # Pagination is only visible with more rows than fit on a page.
+  expect_true(opts$pageOptions$perPage < nrow(env$initial_data()))
+})
+
+test_that("the demo forwards Grid's own events on top of the mode's", {
+  events <- example_app_env()$grid_events
+
+  for (want in c("click", "dblclick", "focusChange", "selection",
+                 "check", "uncheck", "checkAll", "uncheckAll",
+                 "sort", "filter", "beforePageMove", "afterPageMove")) {
+    expect_true(want %in% events, info = want)
+  }
+  # mouseover/mouseout would fire on every pixel of travel; a demo that floods
+  # the log teaches the wrong lesson.
+  expect_false(any(c("mouseover", "mouseout") %in% events))
+})
+
+test_that("a non-CRUD event still reaches the log, told apart by action", {
+  app <- dirname(example_app_path())
+
+  shiny::testServer(app, {
+    session$setInputs(grid = list(
+      action = "sort",
+      sortState = list(columns = list(list(columnName = "score", ascending = FALSE)))
+    ))
+    expect_match(rv$log[1], "sort")
+    expect_match(rv$log[1], "score desc")
+
+    session$setInputs(grid = list(action = "afterPageMove", page = 3))
+    expect_match(rv$log[1], "page 3")
+  })
+})
+
+test_that("muting pointer noise keeps it out of the log, not out of the app", {
+  app <- dirname(example_app_path())
+
+  shiny::testServer(app, {
+    session$setInputs(grid_mute = TRUE)
+    session$setInputs(grid = list(
+      action = "click", rowKey = 1, columnName = "name", targetType = "cell"
+    ))
+
+    expect_length(rv$log, 0L)
+    # Muted for display only: the click still told the server where the user is.
+    expect_identical(rv$last_key, 1)
+
+    session$setInputs(grid_mute = FALSE)
+    session$setInputs(grid = list(
+      action = "click", rowKey = 2, columnName = "role", targetType = "cell"
+    ))
+    expect_match(rv$log[1], "click")
+  })
+})
+
+test_that("checked rows accumulate into a removal target", {
+  # Grid names no rows on checkAll/uncheckAll, so the set can only be built
+  # from the individual events — and has to be dropped wholesale on the others.
+  app <- dirname(example_app_path())
+
+  shiny::testServer(app, {
+    session$setInputs(grid = list(action = "check", rowKey = 3))
+    session$setInputs(grid = list(action = "check", rowKey = 5))
+    expect_setequal(rv$checked, c(3, 5))
+
+    session$setInputs(grid = list(action = "uncheck", rowKey = 3))
+    expect_equal(rv$checked, 5)
+
+    session$setInputs(grid = list(action = "uncheckAll"))
+    expect_length(rv$checked, 0L)
+  })
+})
+
+test_that("fetched data becomes the R-side copy a re-render draws from", {
+  app <- dirname(example_app_path())
+
+  shiny::testServer(app, {
+    session$setInputs(grid_data = list(
+      list(rowKey = 0, name = "Ada",  role = "Analyst",  score = 91),
+      list(rowKey = 1, name = "Alan", role = "Engineer", score = 88)
+    ))
+
+    expect_equal(nrow(rv$data), 2L)
+    expect_identical(rv$data$name, c("Ada", "Alan"))
+    # rowKey is the grid's bookkeeping, not a column of the data.
+    expect_false("rowKey" %in% names(rv$data))
+  })
+})
+
+test_that("switching theme or mode re-renders the grid with the new settings", {
+  app <- dirname(example_app_path())
+
+  shiny::testServer(app, {
+    session$setInputs(grid_theme = "clean", grid_preset = "readonly",
+                      grid_menu = FALSE)
+
+    payload <- jsonlite::fromJSON(output$grid, simplifyVector = FALSE)
+
+    expect_identical(payload$theme, "clean")
+    expect_false(payload$actions$create)
+    expect_false(payload$actions$remove)
+    expect_false(payload$actions$menu)
+    # readonly forwards nothing of its own, but the events asked for by name
+    # are added on top of the mode rather than chosen between.
+    expect_true("click" %in% unlist(payload$events))
+  })
+})
+
+test_that("the grid demo calls every proxy in the API", {
+  src <- paste(readLines(example_app_path()), collapse = "\n")
+
+  for (fn in c("gridAddRow", "gridRemoveRow", "gridResetData",
+               "gridSetValue", "gridGetData")) {
+    expect_match(src, paste0(fn, "\\("), info = fn)
+  }
+  # Inserting at a position, not just appending.
+  expect_match(src, "at\\s*=\\s*0")
 })

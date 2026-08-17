@@ -23,8 +23,11 @@ example_names <- function() {
 #' toasteR:::example()
 #' ```
 #'
-#' The `"crud"` demo is a two-tab tour of the package: the Grid tab covers
-#' editing and the proxy API, the Calendar tab covers [calendarMode()] and
+#' The `"crud"` demo is a two-tab tour of the package. The Grid tab is
+#' deliberately maximal — every editor, most of the [Column()] surface, complex
+#' headers, frozen columns, filters, client-side paging, a summary row, and
+#' every event toasteR can forward, all on one grid, with the proxy API on
+#' buttons beside it. The Calendar tab covers [calendarMode()] and
 #' [calendarForm()] driving a `data.frame` held in R.
 #'
 #' Deliberately *not* exported. The name is the good one for this job, but

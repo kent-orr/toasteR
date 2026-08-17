@@ -75,7 +75,13 @@ insert or delete one, and that arrives on the same input with `action` set to
 
 ## Runnable demo
 
-Two tabs: the grid CRUD demo and the calendar demo.
+Two tabs: the grid demo and the calendar demo.
+
+The Grid tab is deliberately maximal — every editor, most of the `Column()`
+surface, complex headers, frozen columns, filters, client-side paging, a summary
+row, and every event toasteR can forward, all on one grid, with the proxy API on
+buttons beside it. It is a tour rather than a template; a real app picks the
+handful it needs.
 
 ```r
 toasteR:::example()
